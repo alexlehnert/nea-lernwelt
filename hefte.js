@@ -68,6 +68,14 @@ window.LW_HEFTE = [
       'Ausmultiplizieren', 'Ausklammern', 'Drei Tricks', 'Fehler-Detektivin', 'Regeln in Worten', 'Erklär-Chat'],
     anker: ['regeln', 'klammer', 'sammeln', 'umstellen', 'reihenfolge', 'partner', 'ausmulti', 'ausklammern', 'tricks', 'detektiv', 'worte', 'chat'],
     test: { a: 'mix', kap: 'Probe-GLN', s: '15 Aufgaben aus allen Kapiteln, wie in der Arbeit' } },
+  { id: 'laenge', fragen: true, abzeichen: 'Meter-Meisterin', fach: 'mathe', thema: 'Größen', name: 'Die Länge',
+    info: 'Von km bis µm: die Einheiten-Treppe mit Film zum Anhören verstehen (runter mal 10, rauf durch 10) und umrechnen, bis es von allein geht', key: 'laenge-v1',
+    // Lernpfad (CH in laenge.html): Film, Grundlagen, Treppe, Umrechnen mit Denk-Schritt, dann ohne Stütze, Chat und Blitz-Training
+    kapitel: ['Film: Die Einheiten-Treppe', 'Was ist eine Größe?', 'Messen heißt zählen', 'Die Einheiten-Treppe', 'Zoom in den Meter', 'Eine Stufe runter: mal 10', 'Eine Stufe rauf: durch 10',
+      'Mehrere Stufen: 100 und 1000', 'Kilo und Mikro: · 1000', 'Gemischte Einheiten', 'Welche Einheit passt?', 'Vergleichen und ordnen', 'Rechnen mit Längen', 'Fehler-Detektivin', 'Erklär-Chat', 'Blitz-Training'],
+    anker: ['film', 'groesse', 'messen', 'treppe', 'zoom', 'runter', 'rauf', 'stufen', 'riesen', 'gemischt', 'einheit', 'vergleich', 'rechnen', 'detektiv', 'chat', 'blitz'],
+    entdecken: { a: 'labor', t: 'Treppen-Labor', s: 'Zwei Einheiten antippen und sehen, wie man umrechnet, mit Merkzettel' },
+    test: { a: 'probe', kap: 'Probe-Test', s: '20 gemischte Aufgaben ohne Hilfe, wie in der Arbeit' } },
   { id: 'englisch', abzeichen: 'Vokabel-Champion', fach: 'englisch', thema: 'Vokabeln und Grammatik', name: 'English trainer',
     info: 'Vokabeln S. 170–189 und Grammatik Seite für Seite, mit Chats zum Mitschreiben, oder im Karteikasten mit den neuesten Kapiteln zuerst', key: 'englisch-kartei-5-v1',
     // Ein Kapitel pro Buchseite, Grammatik dort eingeordnet, wo sie thematisch passt (muss zu KAPS in englisch.html passen)
