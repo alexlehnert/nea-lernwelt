@@ -1,0 +1,1024 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><script src="/api/config"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="/sync.js"></script><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Lernwelt"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#5B3FE6"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Die Länge</title>
+<style>
+/* Die Länge: Größen, Kapitel 4.1 aus Neas Heft (Buch S. 52/53).
+   Kernidee: die Einheiten-Treppe km · hm · dam · m · dm · cm · mm · (2 Stufen ohne Namen) · µm.
+   Eine Stufe runter = mal 10, eine Stufe rauf = durch 10. Stufen zählen ergibt die Umrechnungszahl.
+   Aufbau: Intro-Film mit Sprachausgabe, Lernpfad (jedes Kapitel: Lernkarte, dann „Jetzt üben“),
+   Blitz-Training, Treppen-Labor (Entdecken) und Probe-Test.
+   Farben und Schriften kommen aus lernwelt-app.css (hell und dunkel). */
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--lw-bg);color:var(--lw-ink);font-family:var(--lw-f-b);font-size:17px;line-height:1.45;-webkit-tap-highlight-color:transparent;padding-top:env(safe-area-inset-top,0px)}
+.wrap{max-width:640px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 130px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--lw-f-d);font-weight:700;margin:0;line-height:1.15;text-wrap:balance}
+h2{font-size:1.6rem}
+h3{font-size:1.15rem}
+p{margin:0}
+b{font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:3px solid var(--lw-brand);outline-offset:2px}
+svg{display:block}
+.small{font-size:.88rem;color:var(--lw-muted)}
+.lead{font-size:1.05rem}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.panel{background:var(--lw-card);border:2px solid var(--lw-line);border-bottom-width:5px;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--lw-ma)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px}
+.ghost svg,.go svg{width:18px;height:18px;flex:none}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+
+/* Startseite */
+.hero{display:flex;flex-direction:row;gap:14px;align-items:center}
+.hero .metti{width:76px;height:76px;flex:none}
+.stations{display:flex;flex-direction:column;gap:12px}
+.st{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px;border-radius:22px;background:var(--lw-card);border:2px solid var(--lw-line);border-bottom-width:5px}
+.st:active{transform:translateY(3px);border-bottom-width:2px}
+.st .ico{width:56px;height:56px;flex:none;border-radius:16px;background:var(--lw-ma-s);color:var(--lw-ma);display:grid;place-items:center;font:700 1.15rem/1 var(--lw-f-d)}
+.st .ico svg{width:30px;height:30px}
+.st h3{font-size:1.12rem}
+.st p{font-size:.9rem;color:var(--lw-muted);line-height:1.3;margin-top:2px}
+.st .n{font:700 12px var(--lw-f-b);letter-spacing:.1em;text-transform:uppercase;color:var(--lw-ma)}
+.st.film .ico{background:var(--lw-ma);color:#fff}
+.st.extra .ico{background:var(--lw-sun);color:#5B3A00}
+.stars{display:flex;gap:2px;margin-top:6px}
+.stars svg{width:20px;height:20px}
+.seen{display:inline-block;margin-top:6px;font-size:.82rem;font-weight:700;color:var(--lw-ok-ink);background:var(--lw-ok-bg);padding:2px 10px;border-radius:99px}
+.part{font:700 .8rem var(--lw-f-b);letter-spacing:.12em;text-transform:uppercase;color:var(--lw-muted);margin:6px 4px -4px}
+.switch{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 14px;border-radius:18px;background:var(--lw-card);border:2px solid var(--lw-line)}
+.switch .tg{width:52px;height:30px;flex:none;border-radius:99px;background:var(--lw-line);position:relative;transition:background .2s}
+.switch .tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.switch[aria-checked="true"] .tg{background:var(--lw-ma)}
+.switch[aria-checked="true"] .tg::after{left:25px}
+.switch b{display:block;font-family:var(--lw-f-d)}
+.switch span.small{display:block}
+
+/* Lernkarte */
+.chead{display:flex;align-items:center;gap:12px}
+.backb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px 6px 10px;border-radius:14px;border:2px solid var(--lw-line);border-bottom-width:4px;background:var(--lw-card);font-weight:700;color:var(--lw-muted)}
+.backb svg{width:18px;height:18px}
+.formel{align-self:center;border:3px solid #D94A3A;border-radius:10px;padding:8px 16px;font:700 clamp(1.2rem,5.8vw,1.6rem)/1.25 var(--lw-f-d);background:var(--lw-card);text-align:center}
+.worte{border-left:5px solid var(--lw-ma);padding:4px 0 4px 12px}
+.worte .wl{display:block;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--lw-ma)}
+.meta{background:var(--lw-soft);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.meta .mt{display:flex;gap:10px;align-items:flex-start}
+.meta .em{font-size:1.9rem;line-height:1}
+.meta .mt b{display:block;font-family:var(--lw-f-d);font-size:1.05rem}
+.falle{background:var(--lw-bad-bg);color:var(--lw-ink);border-radius:18px;padding:14px;display:flex;gap:10px;align-items:flex-start}
+.falle .em{font-size:1.6rem;line-height:1}
+.falle s{color:var(--lw-bad-ink);text-decoration-thickness:3px}
+.falle b.r{color:var(--lw-ok-ink);white-space:nowrap}
+.tbl2{width:100%;border-collapse:collapse;font-size:1rem}
+.tbl2 th,.tbl2 td{padding:7px 8px;border-bottom:2px solid var(--lw-line);text-align:left;vertical-align:top}
+.tbl2 th{font:700 .78rem var(--lw-f-b);letter-spacing:.08em;text-transform:uppercase;color:var(--lw-ma)}
+.tbl2 td b{font-family:var(--lw-f-d)}
+.calc{font:600 1.15rem/1.6 var(--lw-f-d);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:flex-start;background:var(--lw-card);border-radius:16px;padding:10px 14px;align-self:stretch}
+.calc span.off{display:none}
+.calc .note{font:400 .85rem/1.3 var(--lw-f-b);color:var(--lw-muted);margin-left:.5em}
+.demo{display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--lw-soft);border-radius:16px;padding:12px}
+.demo .ghost{width:100%}
+.chain{font:700 clamp(1.05rem,5vw,1.35rem)/1.4 var(--lw-f-d);text-align:center;font-variant-numeric:tabular-nums}
+.chain .u{color:var(--lw-ma)}
+.merk{background:var(--lw-ma);color:#fff;border-radius:18px;padding:14px 16px;font:700 1.15rem/1.35 var(--lw-f-d);text-align:center}
+.merk small{display:block;font:400 .9rem/1.35 var(--lw-f-b);opacity:.9;margin-top:4px}
+
+/* Einheiten-Treppe */
+.stair{width:100%;height:auto;max-width:520px;margin:0 auto;overflow:visible;-webkit-user-select:none;user-select:none}
+.stair .stp rect{fill:var(--lw-ma-s);stroke:var(--lw-ma);stroke-width:1.5}
+.stair .stp text{font:700 14px var(--lw-f-d);fill:var(--lw-ma);text-anchor:middle}
+.stair.mu .stp text{font-size:13px}
+.stair .stp.from rect{fill:var(--lw-ma)}
+.stair .stp.from text{fill:#fff}
+.stair .stp.to rect{fill:var(--lw-sun);stroke:#D99A00}
+.stair .stp.to text{fill:#3A2600}
+.stair .stp.ghost rect{fill:none;stroke:var(--lw-muted);stroke-dasharray:4 3}
+.stair .stp.ghost text{fill:var(--lw-muted);font-size:11px}
+.stair .stp.tap{cursor:pointer}
+.stair .arcg{opacity:0;animation:arcin .4s forwards}
+.stair .arcg path{fill:none;stroke-width:2.6;stroke-linecap:round}
+.stair .arcg.dn path{stroke:var(--lw-ma)}
+.stair .arcg.up path{stroke:#E8590C}
+.stair .arcg text{font:700 12.5px var(--lw-f-b);text-anchor:middle}
+.stair .arcg.dn text{fill:var(--lw-ma)}
+.stair .arcg.up text{fill:#E8590C}
+.stair .big{font:700 15px var(--lw-f-d)}
+@keyframes arcin{from{opacity:0}to{opacity:1}}
+.ssum{font:600 1.05rem/1.4 var(--lw-f-d);text-align:center}
+.ssum b{color:var(--lw-ma)}
+.ssum b.up{color:#E8590C}
+.legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:.85rem;color:var(--lw-muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+
+/* Lineal */
+.ruler{width:100%;max-width:520px;margin:0 auto}
+.ruler .tk{stroke:var(--lw-ink);stroke-width:1}
+.ruler .tk.c{stroke-width:1.6}
+.ruler text{font:600 11px var(--lw-f-b);fill:var(--lw-ink);text-anchor:middle}
+.ruler .body{fill:#FFF3C4;stroke:#D99A00;stroke-width:1.5}
+.ruler .pen{fill:var(--lw-ma)}
+.ruler .tip{fill:#F2C58E}
+.rng{width:100%;accent-color:var(--lw-ma);min-height:36px}
+
+/* Zoom in den Meter */
+.zoom{display:flex;flex-direction:column;gap:6px;align-items:stretch;width:100%}
+.zrow{display:flex;height:44px;border-radius:10px;overflow:hidden;border:2px solid var(--lw-ma)}
+.zrow > *{flex:1;border:none;border-right:1px solid rgba(255,255,255,.6);padding:0;font:700 .78rem/1 var(--lw-f-d);display:grid;place-items:center;min-width:0}
+.zrow > :nth-child(odd){background:var(--lw-ma);color:#fff}
+.zrow > :nth-child(even){background:var(--lw-ma-s);color:var(--lw-ma)}
+.zrow > .pick{background:var(--lw-sun)!important;color:#3A2600!important}
+.zrow.one > *{font-size:1rem}
+.zlab{display:flex;justify-content:space-between;font:700 .95rem var(--lw-f-d)}
+.zlab span:last-child{color:var(--lw-ma)}
+.zfun{height:16px;margin:-4px 0}
+.zfun polygon{fill:var(--lw-sun);opacity:.45}
+
+/* Runde */
+.topbar{display:flex;align-items:center;gap:12px}
+.track{flex:1;display:flex;gap:4px}
+.track i{flex:1;height:12px;border-radius:99px;background:var(--lw-line)}
+.track i.ok{background:var(--lw-ok)}
+.track i.no{background:var(--lw-bad)}
+.track i.now{background:var(--lw-ma)}
+.q{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.q b{display:block;font:700 1.25rem/1.25 var(--lw-f-d)}
+.q .lk{flex:none;padding:4px 10px;border-radius:99px;background:var(--lw-ma-s);color:var(--lw-ma);font:700 .9rem/1.2 var(--lw-f-d)}
+.stage{display:flex;flex-direction:column;gap:14px}
+.show{background:var(--lw-card);border:2px solid var(--lw-line);border-bottom-width:5px;border-radius:22px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.eq{font:700 clamp(1.45rem,7.2vw,2.2rem)/1.3 var(--lw-f-d);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 .3em;font-variant-numeric:tabular-nums}
+.eq.sm{font-size:clamp(1.2rem,5.6vw,1.7rem)}
+.eq .u{color:var(--lw-ma)}
+.txt{font:600 1.08rem/1.45 var(--lw-f-b);text-align:left;align-self:stretch}
+.slot{display:inline-grid;place-items:center;min-width:1.6em;min-height:1.25em;padding:0 .2em;border-radius:12px;border:2px dashed var(--lw-ma);background:var(--lw-ma-s);color:var(--lw-ma);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.slot.cur{border-style:solid;box-shadow:0 0 0 3px var(--lw-ma-s)}
+.slot.ok{border:2px solid var(--lw-ok);background:var(--lw-ok-bg);color:var(--lw-ok-ink);box-shadow:none}
+.slot.bad{border:2px solid var(--lw-bad);background:var(--lw-bad-bg);color:var(--lw-bad-ink);box-shadow:none}
+.sub{font-size:.95rem;color:var(--lw-muted)}
+.opts{display:grid;grid-template-columns:1fr;gap:10px}
+.opts.g2{grid-template-columns:1fr 1fr}
+.opts.g3{grid-template-columns:1fr 1fr 1fr}
+.opt{width:100%;padding:10px 12px;display:flex;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
+.opt:disabled{cursor:default}
+.opt.up{color:#C2410C}
+.denk{display:flex;flex-direction:column;gap:10px}
+.denk .dq{font:700 1.05rem/1.3 var(--lw-f-d)}
+.hintb{align-self:center}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kp button{min-height:54px;border-radius:16px;border:2px solid var(--lw-line);border-bottom-width:5px;background:var(--lw-card);font:700 1.5rem/1 var(--lw-f-d);color:var(--lw-ink);display:grid;place-items:center}
+.kp button:active{transform:translateY(3px);border-bottom-width:2px}
+.kp button:disabled{opacity:.45}
+.kp .del{color:var(--lw-muted)}
+.kp .del svg{width:26px;height:26px}
+.kp .ok{background:var(--lw-ma);border-color:var(--lw-ma-d);color:#fff;font-size:1.15rem;letter-spacing:.04em}
+.fb .big{font:700 1.4rem/1.3 var(--lw-f-d);color:var(--lw-ink);font-variant-numeric:tabular-nums}
+.fb p{margin-top:4px}
+.lw-sheet .ghost{width:100%;min-height:50px}
+.ord{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ordb{position:relative}
+.ordb .nr{position:absolute;top:-9px;left:-9px;width:28px;height:28px;border-radius:50%;background:var(--lw-ma);color:#fff;font:700 15px/28px var(--lw-f-d);text-align:center}
+.ordb.set{border-color:var(--lw-ma)!important;background:var(--lw-ma-s)!important}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+
+/* Blitz-Training */
+.blitzhead{display:flex;align-items:center;gap:10px}
+.clock{font:700 1.6rem/1 var(--lw-f-d);font-variant-numeric:tabular-nums;min-width:3.2em;text-align:center;padding:8px 10px;border-radius:14px;background:var(--lw-ma);color:#fff}
+.clock.low{background:var(--lw-bad)}
+.score{font:700 1.2rem var(--lw-f-d)}
+.flash{min-height:1.6em;text-align:center;font:700 1.05rem var(--lw-f-d)}
+.flash.ok{color:var(--lw-ok-ink)}
+.flash.bad{color:var(--lw-bad-ink)}
+
+/* Ergebnis */
+.result{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding-top:20px}
+.bigstars{display:flex;gap:8px}
+.bigstars svg{width:64px;height:64px}
+.bigstars .s1{animation:pop .5s .1s both}.bigstars .s2{animation:pop .5s .35s both}.bigstars .s3{animation:pop .5s .6s both}
+.result .go,.result .ghost{width:100%}
+.missed{align-self:stretch;text-align:left}
+.missed ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.chatbox{min-width:0}
+
+/* Film */
+.fstage{position:relative;min-height:350px;background:linear-gradient(180deg,var(--lw-ma-s),var(--lw-card) 70%);border:2px solid var(--lw-line);border-bottom-width:5px;border-radius:22px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;text-align:center}
+.fstage > *{animation:pop .45s both}
+.fstage .metti{width:96px;height:96px}
+.fbig{font:700 clamp(2rem,10vw,2.8rem)/1.1 var(--lw-f-d)}
+.fmid{font:700 clamp(1.2rem,5.6vw,1.5rem)/1.25 var(--lw-f-d)}
+.fsm{font-size:.95rem;color:var(--lw-muted)}
+.fsplit{display:flex;gap:18px;align-items:flex-end;justify-content:center}
+.fsplit div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fsplit .bx{font:700 3.2rem/1 var(--lw-f-d);padding:8px 16px;border-radius:16px}
+.fsplit .bx.z{background:var(--lw-ma);color:#fff}
+.fsplit .bx.e{background:#D94A3A;color:#fff}
+.fsplit small{font:700 .8rem var(--lw-f-b);letter-spacing:.08em;text-transform:uppercase;color:var(--lw-muted)}
+.fchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fchip{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--lw-card);border:2px solid var(--lw-line);font:700 1.02rem var(--lw-f-d)}
+.frow{display:flex;align-items:center;gap:10px;justify-content:center;font:700 1.15rem/1.2 var(--lw-f-d);flex-wrap:wrap}
+.frow .em{font-size:2rem}
+.fwarn{background:var(--lw-bad-bg);border-radius:16px;padding:8px 14px;font:700 1.15rem var(--lw-f-d)}
+.coins{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:220px}
+.coin{width:26px;height:26px;border-radius:50%;background:#E8B93A;border:2px solid #B8860B;font:700 10px/22px var(--lw-f-b);color:#5B3A00;text-align:center}
+.note{padding:6px 12px;border-radius:8px;background:#7FB3E6;border:2px solid #3A73B0;font:700 1rem var(--lw-f-d);color:#10345C}
+.fcap{min-height:5.2em;background:var(--lw-card);border:2px solid var(--lw-line);border-radius:18px;padding:12px 14px;font-size:1.05rem;line-height:1.45}
+.fctl{display:flex;gap:10px;align-items:center;justify-content:center}
+.fctl button{width:56px;height:56px;border-radius:50%;border:2px solid var(--lw-line);border-bottom-width:4px;background:var(--lw-card);display:grid;place-items:center;color:var(--lw-ink)}
+.fctl button svg{width:24px;height:24px}
+.fctl .pp{width:68px;height:68px;background:var(--lw-ma);border-color:var(--lw-ma-d);color:#fff}
+.fctl .pp svg{width:30px;height:30px}
+.fdots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.fdots i{width:9px;height:9px;border-radius:50%;background:var(--lw-line)}
+.fdots i.on{background:var(--lw-ma)}
+.fdots i.now{background:var(--lw-sun);transform:scale(1.3)}
+.metti{width:84px;height:auto}
+.fstage > .fstart{animation:none}
+.fstart{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,var(--lw-ma-s),var(--lw-card));z-index:2;padding:16px}
+.fstart .go{min-width:220px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.stair .arcg{opacity:1}}
+</style><!--lw-look--><link rel="stylesheet" href="/lernwelt-app.css"><script src="/lernwelt-app.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><style id="lw-look">
+/* Übungs-Bausteine im Lernwelt-Look (wie im Konzept: Antwortkacheln, grüne Rückmeldung, dicke Knöpfe) */
+.go,.next,.check{background:var(--lw-c);color:#fff;border:none;border-radius:16px;min-height:54px;padding:12px 22px;
+  font-family:var(--lw-f-d);font-weight:700;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 5px 0 var(--lw-cd)}
+.go:active,.next:active,.check:active{transform:translateY(3px);box-shadow:0 2px 0 var(--lw-cd)}
+.ghost{background:var(--lw-card);color:var(--lw-ink);border:2px solid var(--lw-line);border-bottom-width:4px;border-radius:14px;min-height:44px;font-weight:700}
+.chip{background:var(--lw-card);color:var(--lw-ink);border:2px solid var(--lw-line);border-radius:99px;min-height:40px;padding:6px 14px;font-weight:700}
+.chip[aria-pressed="true"]{background:var(--lw-c);border-color:var(--lw-c);color:#fff}
+.progress{height:14px;background:var(--lw-line);border-radius:99px}
+.progress i{background:var(--lw-ok);border-radius:99px}
+.card{background:var(--lw-card);border:2px solid var(--lw-line);border-bottom-width:5px;border-radius:22px;box-shadow:none}
+.card-top{background:none;color:var(--lw-c);padding:16px 18px 0;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+.card-top .tag{font-size:.8rem}
+.card-body{background-image:none}
+.prompt{font-family:var(--lw-f-d);font-weight:700}
+.opts{gap:12px}
+.opt{background:var(--lw-card);color:var(--lw-ink);border:2px solid var(--lw-line);border-bottom-width:5px;border-radius:18px;min-height:60px;
+  font-family:var(--lw-f-d);font-weight:600;font-size:1.12rem}
+.opt:not(:disabled):active{transform:translateY(3px);border-bottom-width:2px}
+.opt.ok{border:3px solid var(--lw-ok);border-bottom-width:6px;background:var(--lw-ok-bg);color:var(--lw-ok-ink)}
+.opt.bad{border-color:var(--lw-bad);background:var(--lw-bad-bg);color:var(--lw-bad-ink)}
+.tile{background:var(--lw-card);border:2px solid var(--lw-line);border-bottom-width:4px;border-radius:12px;font-family:var(--lw-f-d);font-weight:700}
+.slots{border-radius:16px}
+.slots .tile{background:var(--lw-cs);border-color:var(--lw-c)}
+.inp input,.field{border-radius:16px}
+.fb{border-radius:22px;padding:16px 16px 18px;gap:8px}
+.fb.ok{background:var(--lw-ok-bg);border:none;color:var(--lw-ink)}
+.fb.bad{background:var(--lw-bad-bg);border:none;color:var(--lw-ink)}
+.fb strong{font-family:var(--lw-f-d);font-weight:700;font-size:1.3rem;display:flex;align-items:center;gap:10px}
+.fb.ok strong{color:var(--lw-ok-ink)}
+.fb.bad strong{color:var(--lw-bad-ink)}
+.fb.ok strong::before,.fb.bad strong::before{content:"";flex:none;width:36px;height:36px;border-radius:50%;background:var(--lw-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/20px no-repeat}
+.fb.bad strong::before{background:var(--lw-bad) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center/18px no-repeat}
+.card-top .tag{color:var(--lw-c);font-family:var(--lw-f-b);font-weight:700;letter-spacing:.12em}
+.card-top .fachtag{background:var(--lw-cs);color:var(--lw-c);font-family:var(--lw-f-b);font-weight:700}
+/* @kit */
+/* Die Länge ist von Anfang an im Lernwelt-Look gebaut: nur die Fach-Farbe setzen (wie rechengesetze). */
+:root:root:root{--lw-c:var(--lw-ma); --lw-cd:var(--lw-ma-d); --lw-cs:var(--lw-ma-s)}
+.go{width:auto}
+.go:disabled{opacity:.5}
+</style><!--/lw-look--><script src="/lernwelt-chat.js"></script>
+</head><body><nav id="lw-bar" class="lw-bar lw-ma" aria-label="Lernwelt"><a class="lw-back" href="index.html#heft-laenge" aria-label="Zurück zum Heft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><span class="lw-t"><span class="lw-eyebrow">Mathe</span><span class="lw-name">Die Länge</span></span></nav>
+<main class="wrap" id="app"></main>
+<script>
+"use strict";
+/* ================= Grundlagen ================= */
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const rand=n=>Math.floor(Math.random()*n);
+const rnd=(a,b)=>a+rand(b-a+1);
+const pick=a=>a[rand(a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const uniq=opts=>opts.filter((o,i,a)=>a.findIndex(x=>x.h===o.h)===i);
+/* Zahlen ab 10 000 mit Tausenderpunkt (wie im Buch: 42.000), kleinere ohne */
+const fmt=n=>{n=Number(n);return Math.abs(n)>=10000?n.toLocaleString("de-DE"):String(n)};
+const P10=k=>Math.pow(10,k);
+
+/* ================= Zustand ================= */
+const KEY="laenge-v1";
+const DEF={best:{},chat:{},film:false,hilfe:true,blitzRek:0};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")return Object.assign(JSON.parse(JSON.stringify(DEF)),s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* kurze Töne */
+let AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function beep(fs,len,type,vol){const a=ac();if(!a)return;let t=a.currentTime+.02;fs.forEach(f=>{const o=a.createOscillator(),g=a.createGain();o.type=type||"triangle";o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.18,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+len+.02);t+=len*.75})}
+const sfxOk=()=>beep([1046.5,1318.5],.14);
+const sfxBad=()=>beep([233,175],.18,"triangle",.12);
+const sfxPop=()=>beep([784],.08,"sine",.12);
+
+/* ================= Sprachausgabe (Film) ================= */
+const TTS={ok:"speechSynthesis" in window&&"SpeechSynthesisUtterance" in window,v:null,run:0};
+function pickVoice(){if(!TTS.ok)return;const vs=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));
+  TTS.v=vs.find(v=>/de[-_]DE/i.test(v.lang)&&/anna|petra|helena|katja|google/i.test(v.name))||vs.find(v=>/de[-_]DE/i.test(v.lang))||vs[0]||null}
+if(TTS.ok){pickVoice();speechSynthesis.addEventListener&&speechSynthesis.addEventListener("voiceschanged",pickVoice)}
+function hush(){TTS.run++;if(TTS.ok)speechSynthesis.cancel()}
+/* spricht einen Text; onend kommt auch bei Fehlern oder wenn das Gerät hängt (Zeitgrenze), damit der Film weiterläuft */
+function speak(text,onend){const id=++TTS.run;let fired=false;
+  const fin=()=>{if(fired)return;fired=true;if(id===TTS.run&&onend)onend()};
+  const est=1500+text.length*75;
+  if(!TTS.ok||!F.ton){setTimeout(fin,est);return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang="de-DE";if(TTS.v)u.voice=TTS.v;u.rate=.95;u.pitch=1.05;
+  u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,est*1.8+2500)}
+
+/* ================= Symbole ================= */
+const I={
+  back:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`,
+  del:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>`,
+  book:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 12h5"/></svg>`,
+  play:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>`,
+  pause:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>`,
+  prev:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg>`,
+  nextS:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14M5 5l9 7-9 7z"/></svg>`,
+  ton:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`,
+  stumm:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`,
+  stairs:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h5v5h5v5h5v5h3"/></svg>`,
+  chat:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>`,
+  search:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>`,
+  bolt:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2L4 14h6.5L9.5 22 20 9.5h-6.8z"/></svg>`,
+  ruler:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg>`,
+  zoom:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg>`,
+  next:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`,
+  star:on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="${on?"#FFC93C":"var(--lw-line)"}" stroke="${on?"#D99A00":"none"}" stroke-width="1.2" stroke-linejoin="round"/></svg>`
+};
+/* Metti, das Maßband: begleitet Nea durch den Film und das Heft */
+function metti(cls){return `<svg class="metti ${cls||""}" viewBox="0 0 120 100" aria-hidden="true">
+  <path d="M70 70h44v14H70z" fill="#FFE9A8" stroke="#D99A00" stroke-width="2.5"/>
+  <path d="M78 70v6M86 70v9M94 70v6M102 70v9M110 70v6" stroke="#8A5A00" stroke-width="2"/>
+  <rect x="6" y="14" width="72" height="72" rx="22" fill="#FFC93C" stroke="#D99A00" stroke-width="3"/>
+  <circle cx="42" cy="56" r="17" fill="#FFF6D8" stroke="#D99A00" stroke-width="3"/>
+  <circle cx="42" cy="56" r="5" fill="#D99A00"/>
+  <ellipse cx="30" cy="34" rx="5" ry="6.5" fill="#1E1B3A"/><ellipse cx="54" cy="34" rx="5" ry="6.5" fill="#1E1B3A"/>
+  <circle cx="31.5" cy="32" r="1.8" fill="#fff"/><circle cx="55.5" cy="32" r="1.8" fill="#fff"/>
+  <path d="M18 44c3 2 6 2 8 0M58 44c2 2 5 2 8 0" stroke="#E8590C" stroke-width="3" stroke-linecap="round" fill="none" opacity=".6"/>
+  </svg>`}
+
+/* ================= Einheiten und Treppe ================= */
+/* e = Zehnerpotenz bezogen auf 1 m */
+const U={km:{n:"Kilometer",e:3,v:"Kilo",b:"tausend"},hm:{n:"Hektometer",e:2,v:"Hekto",b:"hundert"},dam:{n:"Dekameter",e:1,v:"Deka",b:"zehn"},
+  m:{n:"Meter",e:0,v:"",b:"Grundeinheit"},dm:{n:"Dezimeter",e:-1,v:"Dezi",b:"Zehntel"},cm:{n:"Zentimeter",e:-2,v:"Zenti",b:"Hundertstel"},
+  mm:{n:"Millimeter",e:-3,v:"Milli",b:"Tausendstel"},"µm":{n:"Mikrometer",e:-6,v:"Mikro",b:"Millionstel"}};
+const MAIN=["km","hm","dam","m","dm","cm","mm"];
+const COLS=["km","hm","dam","m","dm","cm","mm","g1","g2","µm"];
+const stufen=(a,b)=>U[a].e-U[b].e;           /* > 0: runter */
+const stufW=k=>k===1?"eine Stufe":(["","","zwei","drei","vier","fünf","sechs","sieben","acht","neun"][k]||k)+" Stufen";
+const nullW=k=>k===1?"eine Null":(["","","zwei","drei","vier","fünf","sechs"][k]||k)+" Nullen";
+let SVGID=0;
+/* Treppe als SVG. o.from/o.to: Einheiten (blau / gelb), o.arcs: Bögen mit ·10 / :10 nacheinander einblenden,
+   o.mu: mit µm und den zwei Stufen ohne Namen, o.tap: Stufen antippbar (data-u) */
+function stair(o){o=o||{};const id="st"+(++SVGID);
+  const mu=o.mu||o.from==="µm"||o.to==="µm";const cols=mu?COLS:MAIN;const n=cols.length;
+  const W=360,pad=3,cw=(W-pad*2)/n,dh=mu?13:17,y0=o.arcs?50:8,H=y0+(n-1)*dh+44;
+  const x=i=>pad+i*cw,y=i=>y0+i*dh,cx=i=>x(i)+cw/2;
+  let s=`<svg class="stair ${mu?"mu":""}" id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Einheiten-Treppe${o.from&&o.to?`, von ${o.from} nach ${o.to}`:""}">
+    <defs><marker id="${id}d" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--lw-ma)"/></marker>
+    <marker id="${id}u" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E8590C"/></marker></defs>`;
+  cols.forEach((u,i)=>{const g=u==="g1"||u==="g2";const cls=g?"ghost":(u===o.from?"from":u===o.to?"to":"");
+    s+=`<g class="stp ${cls} ${o.tap&&!g?"tap":""}" ${g?"":`data-u="${u}"`}><rect x="${x(i)+1}" y="${y(i)}" width="${cw-3}" height="${H-y(i)-2}" rx="6"/>
+      <text x="${cx(i)}" y="${y(i)+19}">${g?"?":u}</text></g>`});
+  if(o.arcs&&o.from&&o.to&&o.from!==o.to){const ia=cols.indexOf(o.from),ib=cols.indexOf(o.to),dir=ib>ia?1:-1;let k=0;
+    for(let i=ia;i!==ib;i+=dir){const j=i+dir;const x1=cx(i)+(dir>0?3:-3),x2=cx(j)+(dir>0?-3:3),y1=y(i)-3,y2=y(j)-3,top=Math.min(y1,y2)-26;
+      s+=`<g class="arcg ${dir>0?"dn":"up"}" style="animation-delay:${(o.delay||0)+k*.45}s"><path d="M${x1} ${y1}Q${(x1+x2)/2} ${top} ${x2} ${y2}" marker-end="url(#${id}${dir>0?"d":"u"})"/>
+        <text x="${(x1+x2)/2}" y="${top+6}">${dir>0?"·10":":10"}</text></g>`;k++}}
+  return s+`</svg>`}
+/* Satz unter der Treppe: Stufen und Umrechnungszahl */
+function stairSum(a,b,val){const d=stufen(a,b),k=Math.abs(d),Z=P10(k),dn=d>0;
+  const ex=val!=null?` ${fmt(val)} ${a} ${dn?"·":":"} ${fmt(Z)} = <b class="${dn?"":"up"}">${fmt(dn?val*Z:val/Z)} ${b}</b>`:
+    (dn?` 1 ${a} = ${fmt(Z)} ${b}`:` ${fmt(Z)} ${a} = 1 ${b}`);
+  return `<p class="ssum">${stufW(k)} ${dn?"runter":"rauf"} → <b class="${dn?"":"up"}">${dn?"·":":"} ${fmt(Z)}</b><br>${ex}</p>`}
+/* Umrechnungsaufgabe a → b mit ganzer Zahl als Ergebnis */
+function smallVal(d){return d>=3?pick([rnd(2,9),rnd(2,9),rnd(11,60)]):pick([rnd(2,9),rnd(2,9),rnd(11,99),rnd(11,99),rnd(12,48)*5,rnd(101,450)])}
+function mkConv(a,b,v){const d=stufen(a,b),Z=P10(Math.abs(d));let val,res;
+  if(d>0){val=v!=null?v:smallVal(d);res=val*Z}else{res=v!=null?v:smallVal(-d);val=res*Z}
+  return {a,b,d,Z,val,res}}
+function convEx(c){const dn=c.d>0,k=Math.abs(c.d),op=dn?"·":":";
+  return `Von ${c.a} nach ${c.b} sind es ${stufW(k)} ${dn?"runter":"rauf"}, also <b>${op} ${fmt(c.Z)}</b>: ${fmt(c.val)} ${c.a} = <b>${fmt(c.res)} ${c.b}</b>. ${dn?`Du hängst ${nullW(k)} an.`:`Du streichst ${nullW(k)} weg.`}`}
+const pairStep=(k,dir)=>{/* zufälliges Paar mit k Stufen; dir 1 runter, -1 rauf */const L=[];
+  for(let i=0;i<MAIN.length;i++){const j=i+k;if(j<MAIN.length)L.push([MAIN[i],MAIN[j]])}
+  /* Schulalltag: m, dm, cm, mm und km häufiger als hm/dam */
+  const w=L.flatMap(p=>(p.includes("hm")||p.includes("dam"))?[p]:[p,p,p]);
+  const p=pick(w);return dir>0?p:[p[1],p[0]]};
+/* ================= Bausteine für Aufgaben ================= */
+const SL=i=>`<span class="slot" id="slot${i}" data-si="${i}">?</span>`;
+const kpTask=o=>Object.assign({kind:"kp"},o);
+const mcTask=o=>Object.assign({kind:"mc"},o);
+const yesNo=ok=>[{h:"Stimmt",ok:ok},{h:"Stimmt nicht",ok:!ok}];
+/* Umrechnen: mit Denk-Schritt (Umrechnungszahl wählen) solange die Treppen-Hilfe an ist */
+function convTask(c,o){o=o||{};return {kind:"conv",c,lk:o.lk||"Umrechnen",topic:o.topic||"Umrechnen",q:o.q||`Rechne um in ${U[c.b].n}.`,denk:o.denk!==false,
+  show:`<div class="eq"><span>${fmt(c.val)} <span class="u">${c.a}</span></span><span>=</span><span>${SL(0)} <span class="u">${c.b}</span></span></div>`,ans:[String(c.res)],ex:convEx(c)}}
+/* ================= Daten ================= */
+const GROESSEN=["Länge","Masse","Zeit","Temperatur","Spannung","Speicher"];
+const GW=[["58 cm","Länge"],["2 km","Länge"],["2,5 mm","Länge"],["1 m","Länge"],["1 kg","Masse"],["20 g","Masse"],["3 h","Zeit"],["40 s","Zeit"],["60 min","Zeit"],
+  ["230 V","Spannung"],["20 °C","Temperatur"],["3 Byte","Speicher"]];
+const ZEICHEN=[["Gramm","g",["gr","Gr","G"]],["Meter","m",["M","Mt","mtr"]],["Kilometer","km",["Km","KM","kM"]],["Dezimeter","dm",["Dm","DM","dzm"]],
+  ["Hektometer","hm",["Hm","HM","hkm"]],["Zentimeter","cm",["Cm","CM","zm"]],["Millimeter","mm",["Mm","MM","mim"]],["Kilogramm","kg",["Kg","KG","kgr"]],
+  ["Mikrometer","µm",["mm","Mm","mym"]],["Dekameter","dam",["Dam","dkm","Dm"]],["Sekunde","s",["S","sek","Sk"]],["Byte","Byte",["Bites","Bits","Beit"]]];
+const MESSBAR=[["die Höhe eines Turms",1],["das Gewicht einer Katze",1],["die Dauer einer Schulstunde",1],["die Temperatur im Zimmer",1],["die Länge deines Schulwegs",1],
+  ["die Lieblingsfarbe von Nea",0],["der Name eines Hundes",0],["wie nett jemand ist",0],["das Lieblingsessen",0],["die Dicke eines Haares",1]];
+const WARUM=[
+  {q:"Was bedeutet „eine Länge messen“?",o:["Zählen, wie oft eine Maßeinheit in die Länge passt.","Die Länge schätzen.","Die Länge aufmalen.","Eine Zahl ohne Einheit aufschreiben."],ex:"Messen heißt zählen: Wie oft passt die Maßeinheit hinein?"},
+  {q:"Warum misst man nicht mit Bleistiftlängen?",o:["Jeder Bleistift ist anders lang. Der Meter ist für alle gleich.","Bleistifte sind zu teuer.","Mit Bleistiften kann man nicht zählen.","Weil Bleistifte rund sind."],ex:"Eine Maßeinheit muss für alle gleich sein. Darum gibt es den Meter."},
+  {q:"Was ist der Nachteil, wenn man mit Schritten misst?",o:["Jeder Mensch macht unterschiedlich lange Schritte.","Schritte sind zu laut.","Schritte kann man nicht zählen.","Man darf in der Schule nicht laufen."],ex:"Ein großer und ein kleiner Mensch bekommen verschiedene Ergebnisse."},
+  {q:"Was ist die Grundeinheit der Länge?",o:["der Meter (m)","der Zentimeter (cm)","der Kilometer (km)","das Lineal"],ex:"Grundeinheit ist der Meter. Alle anderen Längeneinheiten sind Unter- oder Obereinheiten davon."},
+  {q:"Welche Einheiten sind Obereinheiten vom Meter?",o:["dam, hm, km","dm, cm, mm","km, m, cm","mm, µm, cm"],ex:"Obereinheiten sind größer als 1 m: Dekameter, Hektometer, Kilometer."},
+  {q:"Welche Einheiten sind Untereinheiten vom Meter?",o:["dm, cm, mm, µm","dam, hm, km","km, dm, mm","m, cm, km"],ex:"Untereinheiten sind kleiner als 1 m: Dezimeter, Zentimeter, Millimeter, Mikrometer."}];
+const VORSILBE=[["Kilo","tausend (· 1000)"],["Hekto","hundert (· 100)"],["Deka","zehn (· 10)"],["Dezi","ein Zehntel"],["Zenti","ein Hundertstel"],["Milli","ein Tausendstel"],["Mikro","ein Millionstel"]];
+const TEIL=[["dm",10,"Teil"],["cm",100,"Teil"],["mm",1000,"Teil"],["km",1000,"fache"],["hm",100,"fache"],["dam",10,"fache"]];
+const KOERPER=[["1 dm","deine Hand (Breite)",["dein Daumennagel","eine Tür","ein Fußballplatz"]],["1 cm","dein kleiner Finger (Breite)",["deine Hand","dein Arm","ein Schulbus"]],
+  ["1 mm","der kleinste Strich auf dem Lineal",["dein Daumen","ein Radiergummi","ein Blatt Papier (Länge)"]],["1 m","ein großer Schritt",["eine Ameise","dein Daumen","ein Fußballplatz"]],
+  ["1 km","etwa 15 Minuten zu Fuß",["ein großer Schritt","ein Klassenzimmer","eine Tür"]],["10 m (1 dam)","ein Linienbus",["ein Bleistift","ein Fußballplatz","ein Marathon"]],
+  ["100 m (1 hm)","ein Fußballplatz",["ein Schulbus","ein Marathon","ein Klassenzimmer"]]];
+const FAKT=[["m","dm"],["dm","cm"],["cm","mm"],["m","cm"],["m","mm"],["dm","mm"],["km","m"],["hm","m"],["dam","m"],["mm","µm"],["km","hm"],["hm","dam"],["dam","m"]];
+const OBJ=[["die Höhe eines Turms","m"],["die Länge eines Kugelschreibers","cm"],["die Dicke eines Drahtes","mm"],["die Breite eines Sportplatzes","m"],
+  ["die Entfernung Saarbrücken – Paris","km"],["die Maße eines Fensters","cm"],["die Dicke eines Haares","µm"],["die Länge einer Ameise","mm"],["die Länge eines Marathons","km"],
+  ["die Länge eines Klassenzimmers","m"],["die Strecke Berlin – Hamburg","km"],["die Länge eines Bleistifts","cm"],["die Höhe eines Baumes","m"],["die Dicke einer Münze","mm"],
+  ["die Größe einer Pflanzenzelle","µm"],["die Länge eines Radiergummis","cm"]];
+const SCHAETZ=[["Ein Schulbus ist ungefähr … lang.","12 m",["12 cm","12 km","120 m"]],["Eine Tür ist ungefähr … hoch.","2 m",["2 cm","20 m","2 km"]],
+  ["Ein Bleistift ist ungefähr … lang.","18 cm",["18 mm","18 m","18 dm"]],["Ein Fußballplatz ist ungefähr … lang.","100 m",["100 cm","100 km","10 m"]],
+  ["Eine Ameise ist ungefähr … lang.","5 mm",["5 cm","5 dm","5 µm"]],["Ein Haar ist ungefähr … dick.","70 µm",["70 mm","70 cm","7 cm"]],
+  ["Dein Zeigefinger ist ungefähr … lang.","7 cm",["7 mm","7 dm","70 cm"]],["Ein Marathon ist ungefähr … lang.","42 km",["42 m","420 m","4 km"]],
+  ["Ein DIN-A4-Blatt ist ungefähr … lang.","30 cm",["30 mm","3 m","30 dm"]],["Eine Giraffe ist ungefähr … hoch.","5 m",["5 dm","50 m","5 km"]],
+  ["Eine Pflanzenzelle ist ungefähr … groß.","50 µm",["50 mm","5 cm","50 cm"]],["Ein Klassenzimmer ist ungefähr … lang.","9 m",["9 dm","90 m","9 km"]],
+  ["Eine Münze ist ungefähr … dick.","2 mm",["2 cm","2 dm","2 µm"]],["Der Eiffelturm ist ungefähr … hoch.","330 m",["330 cm","33 km","3 m"]]];
+
+/* ================= Aufgaben ================= */
+const T={
+  /* ---------- Was ist eine Größe? ---------- */
+  gWelche(){const g=pick(GW);const others=shuffle(GROESSEN.filter(x=>x!==g[1])).slice(0,3);
+    return mcTask({lk:"Größe",topic:"Größe",q:"Welche Größe ist das?",show:`<div class="eq">${g[0]}</div>`,opts:shuffle([g[1],...others].map(h=>({h,ok:h===g[1]}))),g2:true,
+      ex:`${g[0]} ist eine <b>${g[1]}</b>.`})},
+  gTeil(){const g=pick(GW.filter(x=>!/°/.test(x[0])));const [z,e]=[g[0].split(" ")[0],g[0].split(" ").slice(1).join(" ")];const askZ=rand(2)===1;
+    return mcTask({lk:"Größe",topic:"Größe",q:`Was ist in „${g[0]}“ die ${askZ?"Maßzahl":"Maßeinheit"}?`,show:`<div class="eq">${g[0]}</div>`,opts:[{h:z,ok:askZ},{h:e,ok:!askZ}],g2:true,
+      ex:`Ein Größenwert = <b>Maßzahl</b> (${z}) + <b>Maßeinheit</b> (${e}).`})},
+  gZeichen(){const z=pick(ZEICHEN);
+    return mcTask({lk:"Zeichen",topic:"Zeichen",q:`Wie schreibt man die Einheit ${z[0]} richtig ab?`,show:`<div class="eq sm">5 ?</div><p class="sub">Achte auf groß und klein!</p>`,
+      opts:shuffle([z[1],...z[2]].map(h=>({h:"5 "+h,ok:h===z[1]}))),g2:true,ex:`Richtig ist <b>5 ${z[1]}</b>. Einheitenzeichen schreibt man genau so ab, wie sie sind, meist klein.`})},
+  gMessbar(){const m=pick(MESSBAR);
+    return mcTask({lk:"Größe",topic:"Größe",q:"Ist das eine Größe?",show:`<p class="txt" style="text-align:center">${m[0]}</p>`,opts:[{h:"Ja, kann man messen",ok:!!m[1]},{h:"Nein",ok:!m[1]}],g2:true,
+      ex:m[1]?"Größen sind Eigenschaften, die man <b>messen</b> kann. Das geht hier.":"Das kann man nicht mit Maßzahl und Maßeinheit messen, also ist es keine Größe."})},
+
+  /* ---------- Messen heißt zählen ---------- */
+  mLineal(){let L;do{L=rnd(14,98)}while(L%10===0);
+    return kpTask({lk:"Lineal",topic:"Lineal",q:"Wie lang ist der Stift? Antworte in mm.",show:ruler(L)+`<div class="eq sm"><span>${SL(0)} <span class="u">mm</span></span></div>`,ans:[String(L)],
+      ex:`Der Stift endet bei ${Math.floor(L/10)} cm und ${L%10} Strichen: ${Math.floor(L/10)} cm ${L%10} mm = <b>${L} mm</b>. Jeder Zentimeter hat 10 mm.`})},
+  mLinealCm(){let L;do{L=rnd(14,98)}while(L%10===0);const c=Math.floor(L/10),m=L%10;
+    const opts=uniq([{h:`${c} cm ${m} mm`,ok:true},{h:`${m} cm ${c} mm`,ok:false},{h:`${c} cm ${(m+3)%10||1} mm`,ok:false},{h:`${L} cm`,ok:false}]);
+    return mcTask({lk:"Lineal",topic:"Lineal",q:"Wie lang ist der Stift?",show:ruler(L),opts:shuffle(opts),g2:true,ex:`Bis ${c} cm, dann noch ${m} kleine Striche: <b>${c} cm ${m} mm</b> = ${L} mm.`})},
+  mWarum(){const w=pick(WARUM);return mcTask({lk:"Messen",topic:"Messen",q:w.q,show:"",opts:shuffle(w.o.map((h,i)=>({h,ok:i===0}))),ex:w.ex})},
+
+  /* ---------- Die Einheiten-Treppe ---------- */
+  tOrder(){const mu=rand(4)===0;const pool=mu?MAIN.concat(["µm"]):MAIN;const items=shuffle(pool).slice(0,4);const desc=rand(3)>0;
+    return {kind:"order",lk:"Treppe",topic:"Treppe",q:desc?"Tippe von der größten zur kleinsten Einheit.":"Tippe von der kleinsten zur größten Einheit.",
+      items:items.map(u=>({h:u,v:U[u].e*(desc?-1:1)})),ex:`Die Treppe von oben nach unten: km · hm · dam · m · dm · cm · mm · µm.`}},
+  tVorsilbe(){const k=rand(VORSILBE.length),v=VORSILBE[k];const rev=rand(2)===1;
+    if(rev){const others=shuffle(VORSILBE.filter((_,i)=>i!==k)).slice(0,3);
+      return mcTask({lk:"Vorsilbe",topic:"Vorsilbe",q:`Welche Vorsilbe bedeutet „${v[1]}“?`,show:"",opts:shuffle([v,...others].map(x=>({h:x[0],ok:x===v}))),g2:true,ex:`<b>${v[0]}</b> bedeutet ${v[1]}.`})}
+    const others=shuffle(VORSILBE.filter((_,i)=>i!==k)).slice(0,3);
+    return mcTask({lk:"Vorsilbe",topic:"Vorsilbe",q:`Was bedeutet die Vorsilbe „${v[0]}“?`,show:"",opts:shuffle([v,...others].map(x=>({h:x[1],ok:x===v}))),g2:true,ex:`<b>${v[0]}</b> bedeutet ${v[1]}.`})},
+  tSymbol(){const z=pick(ZEICHEN.filter(x=>U[x[1]]));
+    return mcTask({lk:"Zeichen",topic:"Zeichen",q:`Welches Zeichen steht für ${z[0]}?`,show:"",opts:shuffle([z[1],...z[2]].map(h=>({h,ok:h===z[1]}))),g2:true,
+      ex:`${z[0]}: <b>${z[1]}</b>. Längeneinheiten werden klein geschrieben. Ein großes M bedeutet etwas ganz anderes (Mega).`})},
+  tNachbar(){const i=rnd(0,5),dn=rand(2)===1||i===0;const u=dn?MAIN[i]:MAIN[i+1],ans=dn?MAIN[i+1]:MAIN[i];
+    const opts=shuffle(uniq([ans,...shuffle(MAIN.filter(x=>x!==ans&&x!==u)).slice(0,3)].map(h=>({h,ok:h===ans}))));
+    return mcTask({lk:"Treppe",topic:"Treppe",q:`Welche Einheit steht eine Stufe ${dn?"unter":"über"} ${u}?`,show:stair({from:u}),opts,g2:true,ex:`Eine Stufe ${dn?"unter":"über"} ${u} steht <b>${ans}</b> (${U[ans].n}).`})},
+  tName(){const u=pick(MAIN.concat(["µm"]));const others=shuffle(Object.keys(U).filter(x=>x!==u)).slice(0,3);
+    return mcTask({lk:"Treppe",topic:"Treppe",q:`Wofür steht „${u}“?`,show:"",opts:shuffle([u,...others].map(x=>({h:U[x].n,ok:x===u}))),g2:true,ex:`${u} = <b>${U[u].n}</b>.`})},
+
+  /* ---------- Zoom in den Meter ---------- */
+  zFakt(){const f=pick(FAKT);const c=mkConv(f[0],f[1],1);
+    return kpTask({lk:"Zoom",topic:"Zoom",q:"Wie viele passen hinein?",show:`<div class="eq"><span>1 <span class="u">${f[0]}</span></span><span>=</span><span>${SL(0)} <span class="u">${f[1]}</span></span></div>`,ans:[String(c.res)],c,
+      ex:`1 ${f[0]} = <b>${fmt(c.res)} ${f[1]}</b>. ${stufW(c.d)} runter, also · ${fmt(c.Z)}.`+(f[1]==="µm"?" Achtung: zwischen mm und µm liegen zwei Stufen ohne Namen!":"")})},
+  zTeil(){const t=pick(TEIL);const opts=[10,100,1000].map(n=>({h:t[2]==="Teil"?`der ${n}. Teil`:`das ${n}-fache`,ok:n===t[1]}));
+    return mcTask({lk:"Zoom",topic:"Zoom",q:`Ergänze wie im Buch: 1 ${t[0]} ist …`,show:`<div class="eq sm">1 ${t[0]} = ? von 1 m</div>`,opts,
+      ex:t[2]==="Teil"?`1 ${t[0]} ist <b>der ${t[1]}. Teil</b> von 1 m, denn 1 m = ${t[1]} ${t[0]}. ${U[t[0]].v} heißt ${U[t[0]].b}.`:`1 ${t[0]} ist <b>das ${t[1]}-fache</b> von 1 m, denn 1 ${t[0]} = ${t[1]} m. ${U[t[0]].v} heißt ${U[t[0]].b}.`})},
+  zKoerper(){const k=pick(KOERPER);
+    return mcTask({lk:"Vorstellen",topic:"Vorstellung",q:`Was ist ungefähr ${k[0]} groß?`,show:"",opts:shuffle([k[1],...k[2]].map(h=>({h,ok:h===k[1]}))),ex:`${k[0]}: ungefähr <b>${k[1]}</b>. Solche Vergleiche helfen dir beim Schätzen.`})},
+
+  /* ---------- Umrechnen ---------- */
+  c1down(){const p=pairStep(1,1);return convTask(mkConv(p[0],p[1]),{lk:"Runter"})},
+  c1up(){const p=pairStep(1,-1);return convTask(mkConv(p[0],p[1]),{lk:"Rauf"})},
+  cMulti(){const k=rnd(2,3),p=pairStep(k,rand(2)?1:-1);return convTask(mkConv(p[0],p[1]),{lk:k+" Stufen"})},
+  cAny(){const k=pick([1,1,2,2,3,3,4]),p=pairStep(k,rand(2)?1:-1);return convTask(mkConv(p[0],p[1]),{lk:"Umrechnen",denk:false})},
+  cZahl(){const k=rnd(1,3),p=pairStep(k,rand(2)?1:-1),d=stufen(p[0],p[1]);const ans=(d>0?"·":":")+" "+P10(k);
+    const all=["· 10","· 100","· 1000",": 10",": 100",": 1000"];
+    return mcTask({lk:"Umrechnungszahl",topic:"Umrechnungszahl",q:`Wie rechnest du von ${p[0]} nach ${p[1]}?`,show:stair({from:p[0],to:p[1]}),opts:all.map(h=>({h,ok:h===ans,up:h[0]===":"})),g3:true,
+      ex:`Von ${p[0]} nach ${p[1]}: ${stufW(k)} ${d>0?"runter":"rauf"}, also <b>${ans}</b>.`,after:stair({from:p[0],to:p[1],arcs:true})})},
+  cStufen(){const k=rnd(2,6),p=pairStep(k,rand(2)?1:-1);
+    return kpTask({lk:"Stufen",topic:"Umrechnungszahl",q:`Wie viele Stufen sind es von ${p[0]} bis ${p[1]}?`,show:stair({from:p[0],to:p[1]})+`<div class="eq sm"><span>${SL(0)} Stufen</span></div>`,ans:[String(k)],
+      ex:`Von ${p[0]} bis ${p[1]} sind es <b>${k}</b> Stufen. Die Umrechnungszahl hat so viele Nullen: ${fmt(P10(k))}.`,after:stair({from:p[0],to:p[1],arcs:true})})},
+  cKm(){const dn=rand(2)===1;const c=dn?mkConv("km","m",pick([rnd(2,9),rnd(2,9),rnd(11,50)])):mkConv("m","km",pick([rnd(2,9),rnd(11,42)]));return convTask(c,{lk:"km und m",topic:"km"})},
+  cMu(){const dn=rand(2)===1;const c=dn?mkConv("mm","µm",rnd(2,9)):mkConv("µm","mm",rnd(2,9));return convTask(c,{lk:"Mikrometer",topic:"µm"})},
+  rFalle(){const v=pick(["mu","km","kmF","muS"]);
+    if(v==="mu")return mcTask({lk:"Falle",topic:"µm",q:"1 mm = ? µm",show:stair({mu:true,from:"mm",to:"µm"}),opts:[10,100,1000].map(n=>({h:n+" µm",ok:n===1000})),g3:true,
+      ex:"Zwischen mm und µm liegen zwei Stufen ohne Namen, also drei Stufen: <b>1 mm = 1000 µm</b>.",after:stair({from:"mm",to:"µm",arcs:true})});
+    if(v==="muS")return kpTask({lk:"Falle",topic:"µm",q:"Wie viele Stufen sind es von mm bis µm?",show:stair({mu:true,from:"mm",to:"µm"})+`<div class="eq sm"><span>${SL(0)} Stufen</span></div>`,ans:["3"],
+      ex:"Drei Stufen (zwei davon ohne Namen). Darum · 1000.",after:stair({from:"mm",to:"µm",arcs:true})});
+    if(v==="km")return mcTask({lk:"Falle",topic:"km",q:"1 km = ? m",show:stair({from:"km",to:"m"}),opts:[10,100,1000].map(n=>({h:n+" m",ok:n===1000})),g3:true,
+      ex:"Kilo heißt tausend. Von km zu m sind es drei Stufen: <b>1 km = 1000 m</b>.",after:stair({from:"km",to:"m",arcs:true})});
+    return mcTask({lk:"Falle",topic:"km",q:"Ergänze: 1 km ist … von 1 m.",show:"",opts:[10,100,1000].map(n=>({h:`das ${n}-fache`,ok:n===1000})),ex:"1 km = 1000 m, also <b>das 1000-fache</b>. Kilo heißt tausend."})},
+
+  /* ---------- Gemischte Einheiten ---------- */
+  gmZus(){const v=pick([["m","cm",100,99],["cm","mm",10,9],["km","m",1000,999],["m","dm",10,9],["m","mm",1000,999]]);const g=rnd(1,9);
+    let k=rand(3)===0?rnd(1,9):rnd(1,v[3]);const tot=g*v[2]+k;
+    return kpTask({lk:"Gemischt",topic:"Gemischt",q:`Schreibe in ${U[v[1]].n}.`,show:`<div class="eq"><span>${g} <span class="u">${v[0]}</span> ${k} <span class="u">${v[1]}</span></span><span>=</span><span>${SL(0)} <span class="u">${v[1]}</span></span></div>`,ans:[String(tot)],
+      ex:`${g} ${v[0]} = ${fmt(g*v[2])} ${v[1]}, dazu ${k} ${v[1]}: ${fmt(g*v[2])} + ${k} = <b>${fmt(tot)} ${v[1]}</b>.`+(k<v[2]/10?` Achtung: Die ${k} rutscht ganz nach hinten, die Lücke füllst du mit Null.`:"")})},
+  gmZer(){const v=pick([["m","cm",100],["cm","mm",10],["km","m",1000],["m","mm",1000]]);const g=rnd(1,9),k=rnd(1,v[2]-1),tot=g*v[2]+k;
+    return kpTask({lk:"Gemischt",topic:"Gemischt",q:"Zerlege in zwei Einheiten.",show:`<div class="eq sm"><span>${fmt(tot)} <span class="u">${v[1]}</span></span><span>=</span><span>${SL(0)} <span class="u">${v[0]}</span></span><span>${SL(1)} <span class="u">${v[1]}</span></span></div><p class="sub">Tippe nach der ersten Zahl auf OK.</p>`,ans:[String(g),String(k)],
+      ex:`${fmt(v[2])} ${v[1]} = 1 ${v[0]}. In ${fmt(tot)} stecken ${g} · ${fmt(v[2])}, Rest ${k}: <b>${g} ${v[0]} ${k} ${v[1]}</b>.`})},
+
+  /* ---------- Welche Einheit passt? ---------- */
+  eWahl(){const o=pick(OBJ);const units=["km","m","cm","mm","µm"];const opts=shuffle([o[1],...shuffle(units.filter(x=>x!==o[1])).slice(0,3)]).map(h=>({h,ok:h===o[1]}));
+    return mcTask({lk:"Einheit",topic:"Einheit",q:"In welcher Einheit misst man …",show:`<p class="txt" style="text-align:center">… ${o[0]}?</p>`,opts,g2:true,ex:`${o[0][0].toUpperCase()+o[0].slice(1)} misst man in <b>${o[1]}</b> (${U[o[1]].n}).`})},
+  eSchaetz(){const s=pick(SCHAETZ);return mcTask({lk:"Schätzen",topic:"Einheit",q:s[0],show:"",opts:shuffle([s[1],...s[2]].map(h=>({h,ok:h===s[1]}))),g2:true,ex:`Ungefähr <b>${s[1]}</b>.`})},
+
+  /* ---------- Vergleichen und ordnen ---------- */
+  vCmp(){const k=rnd(1,3),p=pairStep(k,1);const Z=P10(k);const x=rnd(2,9);const base=x*Z;const r=rand(3);
+    const y=r===0?base:r===1?base+pick([Z/10>=1?Z/10:1,1,rnd(1,9)]):base-pick([Z/10>=1?Z/10:1,1,rnd(1,9)]);
+    const sign=y===base?"=":y>base?"<":">";const left=rand(2)===0;
+    const show=left?`${x} <span class="u">${p[0]}</span> <span class="slot">?</span> ${fmt(y)} <span class="u">${p[1]}</span>`:`${fmt(y)} <span class="u">${p[1]}</span> <span class="slot">?</span> ${x} <span class="u">${p[0]}</span>`;
+    const ans=left?sign:(sign==="<"?">":sign===">"?"<":"=");
+    return mcTask({lk:"Vergleichen",topic:"Vergleichen",q:"Welches Zeichen passt?",show:`<div class="eq sm">${show}</div>`,opts:["<","=",">"].map(h=>({h,ok:h===ans})),g3:true,
+      ex:`Erst gleiche Einheit: ${x} ${p[0]} = ${fmt(base)} ${p[1]}. ${left?`${fmt(base)} ${ans} ${fmt(y)}`:`${fmt(y)} ${ans} ${fmt(base)}`}, also <b>${ans}</b>.`})},
+  vOrder(){const units=shuffle(["m","dm","cm","mm"]);let items=[],seen=new Set();
+    units.forEach(u=>{const f=P10(U[u].e+3);let v;do{v=rnd(Math.ceil(1000/f),Math.floor(5000/f))*f}while(seen.has(v));seen.add(v);items.push({h:`${fmt(v/f)} ${u}`,v})});
+    const s=items.slice().sort((a,b)=>a.v-b.v);
+    return {kind:"order",lk:"Ordnen",topic:"Vergleichen",q:"Tippe von der kürzesten zur längsten Länge.",items,ex:`Alles in mm: ${s.map(i=>`${i.h} = ${fmt(i.v)} mm`).join(", ")}.`}},
+
+  /* ---------- Rechnen mit Längen ---------- */
+  rAdd(){const v=pick(["mcm","kmm","cmmm","msub","kmsub"]);let show,res,unit,ex;
+    if(v==="mcm"){const a=rnd(1,5),b=rnd(5,95);res=a*100+b;unit="cm";show=`${a} m + ${b} cm`;ex=`${a} m = ${a*100} cm, ${a*100} + ${b} = <b>${res} cm</b>.`}
+    else if(v==="kmm"){const a=rnd(1,9),b=rnd(1,9)*50;res=a*1000+b;unit="m";show=`${a} km + ${b} m`;ex=`${a} km = ${a*1000} m, ${a*1000} + ${b} = <b>${fmt(res)} m</b>.`}
+    else if(v==="cmmm"){const a=rnd(2,40),b=rnd(1,9);res=a*10+b;unit="mm";show=`${a} cm + ${b} mm`;ex=`${a} cm = ${a*10} mm, ${a*10} + ${b} = <b>${res} mm</b>.`}
+    else if(v==="msub"){const a=rnd(1,4),b=rnd(5,95);res=a*100-b;unit="cm";show=`${a} m − ${b} cm`;ex=`${a} m = ${a*100} cm, ${a*100} − ${b} = <b>${res} cm</b>.`}
+    else{const a=rnd(1,5),b=rnd(1,9)*100;res=a*1000-b;unit="m";show=`${a} km − ${b} m`;ex=`${a} km = ${a*1000} m, ${a*1000} − ${b} = <b>${fmt(res)} m</b>.`}
+    return kpTask({lk:"Rechnen",topic:"Rechnen",q:`Rechne in ${U[unit].n}. Erst gleiche Einheit!`,show:`<div class="eq sm"><span>${show}</span><span>=</span><span>${SL(0)} <span class="u">${unit}</span></span></div>`,ans:[String(res)],ex})},
+  rSach(){const v=pick(["weg","groesse","seil","schnecke","marathon","ameise"]);let t,res,unit,ex;
+    if(v==="weg"){const a=rnd(2,9)*50,b=rnd(1,4);res=a+b*1000;unit="m";t=`Nea läuft morgens ${a} m bis zur Bushaltestelle. Dann fährt sie ${b} km mit dem Bus. Wie lang ist ihr Schulweg in Metern?`;ex=`${b} km = ${b*1000} m. ${a} + ${b*1000} = <b>${fmt(res)} m</b>.`}
+    else if(v==="groesse"){const r=rnd(122,136),n=rnd(140,158);res=n-r;unit="cm";t=`Rubie ist ${r} cm groß. Nea ist 1 m ${n-100} cm groß. Um wie viele Zentimeter ist Nea größer?`;ex=`1 m ${n-100} cm = ${n} cm. ${n} − ${r} = <b>${res} cm</b>.`}
+    else if(v==="seil"){const L=rnd(4,6),p=rnd(2,3),s=rnd(6,Math.floor((L*100-40)/p/10))*10;res=L*100-p*s;unit="cm";t=`Ein Seil ist ${L} m lang. Papa schneidet ${p} Stücke ab, jedes ${s} cm lang. Wie viele Zentimeter bleiben übrig?`;ex=`${L} m = ${L*100} cm. ${p} · ${s} cm = ${p*s} cm. ${L*100} − ${p*s} = <b>${res} cm</b>.`}
+    else if(v==="schnecke"){const a=rnd(3,9);res=a*10*10;unit="mm";t=`Eine Schnecke kriecht in einer Minute ${a} cm. Wie viele Millimeter schafft sie in 10 Minuten?`;ex=`In 10 Minuten: ${a*10} cm. 1 cm = 10 mm, also ${a*10} · 10 = <b>${res} mm</b>.`}
+    else if(v==="marathon"){const a=pick([42,21,10,5]);res=a*1000;unit="m";t=`Ein Lauf ist ${a} km lang. Wie viele Meter sind das?`;ex=`Kilo heißt tausend: ${a} · 1000 = <b>${fmt(res)} m</b>.`}
+    else{const a=rnd(2,9);res=a*1000;unit="mm";t=`Eine Ameise krabbelt ${a} m weit. Wie viele Millimeter sind das?`;ex=`Von m nach mm sind es drei Stufen runter: · 1000. ${a} m = <b>${fmt(res)} mm</b>.`}
+    return kpTask({lk:"Sachaufgabe",topic:"Rechnen",q:"Sachaufgabe",show:`<p class="txt">${t}</p><div class="eq sm"><span>${SL(0)} <span class="u">${unit}</span></span></div>`,ans:[String(res)],ex})},
+
+  /* ---------- Fehler-Detektivin ---------- */
+  dFehler(){const v=pick(["mu","km","m_cm","km_m","up","dm_mm","cm_m","mix","fache","ok1","ok2"]);let s,right,wrong,why;
+    if(v==="mu"){s="1 mm = 10 µm";right="1 mm = 1000 µm";wrong=["1 mm = 100 µm","1 mm = 1 µm"];why="Zwischen mm und µm liegen zwei Stufen ohne Namen: · 1000."}
+    else if(v==="km"){s="1 km = 100 m";right="1 km = 1000 m";wrong=["1 km = 10 m","1 km = 10000 m"];why="Kilo heißt tausend."}
+    else if(v==="m_cm"){const a=rnd(12,89);s=`${a} m = ${a*10} cm`;right=`${a} m = ${a*100} cm`;wrong=[`${a} m = ${a*1000} cm`,`${a} m = ${a} cm`];why="Von m nach cm sind es zwei Stufen: · 100, also zwei Nullen."}
+    else if(v==="km_m"){const a=rnd(2,9);s=`${a} km = ${a*100} m`;right=`${a} km = ${a*1000} m`;wrong=[`${a} km = ${a*10} m`,`${a} km = ${a*10000} m`];why="Von km nach m sind es drei Stufen: · 1000."}
+    else if(v==="up"){const a=rnd(2,9);s=`${a*1000} mm = ${a*10} m`;right=`${a*1000} mm = ${a} m`;wrong=[`${a*1000} mm = ${a*100} m`,`${a*1000} mm = ${a*1000} m`];why="Von mm nach m sind es drei Stufen rauf: : 1000, drei Nullen weg."}
+    else if(v==="dm_mm"){const a=rnd(2,9);s=`${a} dm = ${a*1000} mm`;right=`${a} dm = ${a*100} mm`;wrong=[`${a} dm = ${a*10} mm`,`${a} dm = ${a} mm`];why="Von dm nach mm sind es zwei Stufen: · 100."}
+    else if(v==="cm_m"){const a=rnd(2,9);s=`${a*10} cm = ${a} m`;right=`${a*10} cm = ${a} dm`;wrong=[`${a*10} cm = ${a*10} m`,`${a*10} cm = ${a*100} m`];why="10 cm sind 1 dm, nicht 1 m. Für 1 m brauchst du 100 cm."}
+    else if(v==="mix"){const a=rnd(2,9),b=rnd(1,9);s=`${a} m ${b} cm = ${a}${b} cm`;right=`${a} m ${b} cm = ${a}0${b} cm`;wrong=[`${a} m ${b} cm = ${a}${b}0 cm`,`${a} m ${b} cm = ${a+b} cm`];why=`${a} m = ${a*100} cm, plus ${b} cm = ${a*100+b} cm. Die Null in der Mitte nicht vergessen!`}
+    else if(v==="fache"){s="1 km ist das 100-fache von 1 m";right="1 km ist das 1000-fache von 1 m";wrong=["1 km ist der 1000. Teil von 1 m","1 km ist das 10-fache von 1 m"];why="1 km = 1000 m."}
+    else if(v==="ok1"){const a=rnd(2,9);s=`${a} m = ${a*1000} mm`;right="Stimmt so";wrong=[`${a} m = ${a*100} mm`,`${a} m = ${a*10} mm`];why="Drei Stufen runter: · 1000. Alles richtig!"}
+    else{const a=rnd(2,9);s=`${a*100} cm = ${a} m`;right="Stimmt so";wrong=[`${a*100} cm = ${a*10} m`,`${a*100} cm = ${a*1000} m`];why="Zwei Stufen rauf: : 100. Alles richtig!"}
+    const opts=[right,...wrong];if(right!=="Stimmt so")opts.push("Stimmt so");
+    return mcTask({lk:"Detektivin",topic:"Fehler",q:"Tim hat gerechnet. Was ist richtig?",show:`<div class="eq sm"><span>${s}</span></div>`,opts:shuffle(opts.slice(0,4).map(h=>({h,ok:h===right}))),
+      ex:`${right==="Stimmt so"?"Tim hat recht.":`Richtig: <b>${right}</b>.`} ${why}`})}
+};
+/* Kurz-Erklärung für das Ergebnis-Blatt */
+const TOPIC={Größe:"Was ist eine Größe?",Zeichen:"Einheitenzeichen richtig schreiben",Lineal:"Am Lineal ablesen",Messen:"Messen heißt zählen",Treppe:"Die Einheiten-Treppe",
+  Vorsilbe:"Vorsilben Kilo, Zenti, Milli …",Zoom:"Wie viele passen in eine Einheit?",Vorstellung:"Wie groß ist das ungefähr?",Umrechnen:"Umrechnen mit der Treppe",
+  Umrechnungszahl:"Stufen zählen: Umrechnungszahl",km:"Kilometer: · 1000",µm:"Mikrometer: · 1000 (Falle!)",Gemischt:"Gemischte Einheiten",Einheit:"Welche Einheit passt?",
+  Vergleichen:"Vergleichen und ordnen",Rechnen:"Rechnen mit Längen",Fehler:"Typische Fehler"};
+
+/* ================= Lineal ================= */
+function ruler(L,live){const x0=14,pc=33.2;const X=mm=>x0+mm*pc/10;let s=`<svg class="ruler" viewBox="0 0 360 104" role="img" aria-label="Lineal">`;
+  s+=`<g id="pencil"><rect class="pen" x="${x0}" y="14" width="${Math.max(0,X(L)-x0-12)}" height="16" rx="3"/><path class="tip" d="M${X(L)-12} 14L${X(L)} 22L${X(L)-12} 30z"/><path d="M${X(L)-3} 20.5L${X(L)} 22L${X(L)-3} 23.5z" fill="#333"/></g>`;
+  s+=`<line x1="${X(L)}" y1="30" x2="${X(L)}" y2="44" stroke="#E8590C" stroke-width="1.6" stroke-dasharray="2 2" id="pline"/>`;
+  s+=`<rect class="body" x="4" y="44" width="352" height="54" rx="6"/>`;
+  for(let m=0;m<=100;m++){const h=m%10===0?20:m%5===0?14:9;s+=`<line class="tk ${m%10===0?"c":""}" x1="${X(m)}" y1="44" x2="${X(m)}" y2="${44+h}"/>`;if(m%10===0)s+=`<text x="${X(m)}" y="80">${m/10}</text>`}
+  return s+`<text x="340" y="94" style="font-size:9px">cm</text></svg>`}
+
+/* ================= Kapitel ================= */
+const CH=[
+  {id:"film",t:"Film: Die Einheiten-Treppe",d:"Metti nimmt dich mit auf die Reise vom Kilometer bis zum Mikrometer",ico:"play",film:true},
+  {id:"groesse",t:"Was ist eine Größe?",d:"Maßzahl und Maßeinheit, wie in deinem Heft",ico:"3 m",n:8,types:["gWelche","gWelche","gTeil","gTeil","gZeichen","gMessbar"]},
+  {id:"messen",t:"Messen heißt zählen",d:"Am Lineal ablesen und warum alle den Meter nehmen",ico:"ruler",n:8,types:["mLineal","mLineal","mLineal","mLinealCm","mLinealCm","mWarum"]},
+  {id:"treppe",t:"Die Einheiten-Treppe",d:"km, hm, dam, m, dm, cm, mm, µm und ihre Vorsilben",ico:"stairs",n:8,types:["tOrder","tOrder","tVorsilbe","tVorsilbe","tSymbol","tNachbar","tName"]},
+  {id:"zoom",t:"Zoom in den Meter",d:"1 m = 10 dm = 100 cm = 1000 mm zum Antippen",ico:"zoom",n:9,types:["zFakt","zFakt","zFakt","zFakt","zTeil","zTeil","zKoerper","zKoerper"]},
+  {id:"runter",t:"Eine Stufe runter: mal 10",d:"Kleinere Einheit, mehr Stück: eine Null anhängen",ico:"·10",n:10,types:["c1down"]},
+  {id:"rauf",t:"Eine Stufe rauf: durch 10",d:"Größere Einheit, weniger Stück: eine Null weg",ico:":10",n:10,types:["c1up"]},
+  {id:"stufen",t:"Mehrere Stufen: 100 und 1000",d:"Stufen zählen, dann weißt du die Umrechnungszahl",ico:"·100",n:10,types:["cMulti","cMulti","cMulti","cMulti","cZahl","cZahl","cStufen"]},
+  {id:"riesen",t:"Kilo und Mikro: · 1000",d:"km in m und die Falle beim Mikrometer",ico:"µm",n:9,types:["cKm","cKm","cKm","cMu","cMu","cMu","rFalle","rFalle"]},
+  {id:"gemischt",t:"Gemischte Einheiten",d:"3 m 25 cm = 325 cm und zurück",ico:"m+cm",n:9,types:["gmZus","gmZus","gmZus","gmZer","gmZer"]},
+  {id:"einheit",t:"Welche Einheit passt?",d:"Turm, Draht, Haar: schätzen wie ein Profi",ico:"?",n:9,types:["eWahl","eWahl","eSchaetz","eSchaetz"]},
+  {id:"vergleich",t:"Vergleichen und ordnen",d:"Erst gleiche Einheit, dann vergleichen",ico:"&lt; &gt;",n:8,types:["vCmp","vCmp","vCmp","vOrder"]},
+  {id:"rechnen",t:"Rechnen mit Längen",d:"Plus, minus und Sachaufgaben",ico:"+ −",n:8,types:["rAdd","rAdd","rSach","rSach"]},
+  {id:"detektiv",t:"Fehler-Detektivin",d:"Tim hat sich verrechnet. Findest du den Fehler?",ico:"search",n:8,types:["dFehler"]},
+  {id:"chat",t:"Erklär-Chat",d:"Deine Freunde fragen, du erklärst",ico:"chat",chat:true},
+  {id:"blitz",t:"Blitz-Training",d:"60 Sekunden: so viele Umrechnungen wie möglich",ico:"bolt",blitz:true},
+  {id:"probe",t:"Probe-Test",d:"20 gemischte Aufgaben ohne Hilfe, wie in der Arbeit",ico:"✓",n:20,types:null,test:true}
+];
+const PROBE=["gWelche","gTeil","mLineal","tOrder","tVorsilbe","zTeil","cAny","cAny","cAny","cAny","cKm","cMu","gmZus","gmZer","eWahl","eSchaetz","vCmp","vOrder","rAdd","rSach","dFehler"];
+const chOf=id=>CH.find(c=>c.id===id);
+const stars=c=>c.film?(S.film?3:0):(S.best[c.id]||0);
+/* Umrechnen mit Denk-Schritt nur in den Treppen-Kapiteln, danach ohne Stütze */
+const DENK=new Set(["runter","rauf","stufen","riesen"]);
+
+/* ================= Startseite ================= */
+function home(){R=null;stopBlitz();hush();
+  const ico=c=>I[c.ico]||`<span>${c.ico}</span>`;
+  const st=c=>{const b=stars(c);if(c.film)return S.film?`<span class="seen">✓ angeschaut</span>`:"";if(c.blitz&&S.blitzRek)return `<span class="stars">${[0,1,2].map(i=>I.star(i<b)).join("")}</span><span class="small">Rekord: ${S.blitzRek}</span>`;
+    return `<span class="stars" aria-label="${b} von 3 Sternen">${[0,1,2].map(i=>I.star(i<b)).join("")}</span>`};
+  const card=(c,k)=>`<button class="st ${c.film?"film":""} ${c.blitz||c.test?"extra":""}" data-ch="${c.id}"><span class="ico" style="font-size:${String(c.ico).length>3?".9rem":"1.15rem"}">${ico(c)}</span><span class="grow"><span class="n">${c.test?"Großer Test":c.blitz?"Training":"Kapitel "+(k+1)}</span><h3>${c.t}</h3><p>${c.d}</p>${st(c)}</span></button>`;
+  app.innerHTML=`
+  <section class="panel hero">${metti()}<div><span class="eyebrow">Größen · 4.1 Die Länge</span>
+    <h2 style="font-size:1.35rem">Vom Kilometer bis zum Mikrometer</h2>
+    <p class="small" style="margin-top:4px">Erst den Film schauen, dann Stufe für Stufe. Runter heißt mal 10, rauf heißt durch 10.</p></div></section>
+  <button class="switch" id="hilfe" role="switch" aria-checked="${S.hilfe}"><span class="grow"><b>Treppen-Hilfe</b><span class="small">Beim Umrechnen zuerst die Umrechnungszahl wählen (Kapitel 6 bis 9)</span></span><span class="tg"></span></button>
+  <p class="part">Lernpfad</p>
+  <div class="stations">${CH.filter(c=>!c.blitz&&!c.test).map(card).join("")}</div>
+  <p class="part">Üben und testen</p>
+  <div class="stations">${CH.filter(c=>c.blitz||c.test).map(card).join("")}
+    <button class="st extra" data-ch="labor"><span class="ico">${I.stairs}</span><span class="grow"><span class="n">Entdecken</span><h3>Treppen-Labor</h3><p>Zwei Einheiten antippen und sehen, wie man umrechnet</p></span></button></div>`;
+  app.querySelectorAll(".st[data-ch]").forEach(b=>b.onclick=()=>openCh(b.dataset.ch));
+  $("#hilfe").onclick=e=>{S.hilfe=!S.hilfe;save();e.currentTarget.setAttribute("aria-checked",S.hilfe)};
+  scrollTo(0,0)}
+function openCh(id){if(id==="labor")return labor();const c=chOf(id);if(!c)return;if(c.film)return film();if(c.chat)return chat();if(c.blitz)return blitzIntro();if(c.test)return startRound(id);learn(id)}
+const backBar=(label)=>`<div class="chead"><button class="backb" id="cbk">${I.back}${label||"Alle Kapitel"}</button></div>`;
+const chHead=c=>`<div><span class="eyebrow">Kapitel ${CH.indexOf(c)+1}</span><h2>${c.t}</h2></div>`;
+
+/* Rechnung Schritt für Schritt aufdecken */
+function stepper(el,lines,label){let n=1;
+  el.innerHTML=`<div class="calc">${lines.map((l,i)=>`<span class="${i?"off":""}">${l}</span>`).join("")}</div><button class="ghost" type="button">${I.next}<span>${label||"Nächster Schritt"}</span></button>`;
+  const b=el.querySelector("button"),sp=el.querySelectorAll(".calc > span");
+  b.onclick=()=>{if(n<sp.length){sp[n].classList.remove("off");n++;sfxPop()}if(n>=sp.length){b.disabled=true;b.querySelector("span").textContent="Fertig ✓"}}}
+
+/* ================= Lernkarten ================= */
+const LEARN={
+  groesse:{h:()=>`
+    <section class="panel"><p class="worte"><span class="wl">Aus deinem Heft</span><b>Größen</b> sind Eigenschaften, die man messen kann. Ihre Werte, die <b>Größenwerte</b>, setzen sich immer aus einer <b>Maßzahl</b> und einer <b>Maßeinheit</b> zusammen.</p>
+      <div class="fsplit" style="margin:6px 0"><div><span class="bx z" style="font-size:2.4rem">58</span><small>Maßzahl</small></div><div><span class="bx e" style="font-size:2.4rem">cm</span><small>Maßeinheit</small></div></div>
+      <p class="small">Ohne Einheit weiß niemand, ob 58 Zentimeter oder 58 Kilometer gemeint sind. Darum: immer die Einheit dazuschreiben!</p></section>
+    <section class="panel"><h3>Größen und ihre Einheiten</h3>
+      <table class="tbl2"><tr><th>Größe</th><th>Einheit</th><th>Beispiel</th></tr>
+      <tr><td>Länge</td><td>Meter, Zentimeter, Millimeter</td><td><b>1 m, 58 cm, 2,5 mm</b></td></tr>
+      <tr><td>Masse</td><td>Kilogramm, Gramm</td><td><b>1 kg, 20 g</b></td></tr>
+      <tr><td>Zeit</td><td>Stunde, Minute, Sekunde</td><td><b>3 h, 60 min, 40 s</b></td></tr>
+      <tr><td>Spannung</td><td>Volt</td><td><b>230 V</b></td></tr>
+      <tr><td>Speicher</td><td>Byte</td><td><b>3 Byte</b></td></tr>
+      <tr><td>Temperatur</td><td>Grad Celsius</td><td><b>20 °C</b></td></tr></table>
+      <div class="falle"><span class="em">⚠️</span><div><b>Genau abschreiben!</b><br>Gramm ist <b class="r">g</b>, nicht <s>gr</s>. Speicher misst man in <b class="r">Byte</b>. <s>Bit</s> ist eine andere, 8-mal kleinere Einheit.</div></div></section>`},
+  messen:{h:()=>`
+    <section class="panel"><p class="worte"><span class="wl">Merke</span>Eine Länge messen heißt zählen, wie oft eine Maßeinheit in die Länge passt.</p>
+      <div class="meta"><div class="mt"><span class="em">✏️</span><div><b>Bleistift oder Schritt?</b>Dein Bleistift ist anders lang als meiner, deine Schritte sind kürzer als Papas. Dann kommt jedes Mal etwas anderes heraus.</div></div>
+      <div class="mt"><span class="em">📏</span><div><b>Darum gibt es den Meter</b>Er ist für alle Menschen gleich lang. Der Meter ist die <b>Grundeinheit</b> der Länge. Früher gab es dafür in Paris einen Metallstab, das Urmeter. Heute ist der Meter über die Geschwindigkeit des Lichts festgelegt.</div></div></div></section>
+    <section class="panel"><h3>Am Lineal ablesen</h3><p class="small">Schieb den Regler und schau: Jeder große Strich ist 1 cm, jeder kleine Strich 1 mm.</p>
+      <div id="rl"></div><input class="rng" type="range" min="5" max="99" value="47" id="rr" aria-label="Stiftlänge in mm">
+      <p class="ssum" id="rt"></p></section>`,
+    init(){const up=()=>{const L=+$("#rr").value;$("#rl").innerHTML=ruler(L);$("#rt").innerHTML=`${Math.floor(L/10)} cm ${L%10} mm = <b>${L} mm</b>`};$("#rr").oninput=up;up()}},
+  treppe:{h:()=>`
+    <section class="panel"><p class="worte"><span class="wl">Grundeinheit</span><b>Meter (m)</b>. Größere Einheiten heißen <b>Obereinheiten</b> (dam, hm, km), kleinere <b>Untereinheiten</b> (dm, cm, mm, µm).</p>
+      ${stair({mu:true})}
+      <p class="small" style="text-align:center">Oben die größte Einheit, unten die kleinste. Die zwei Stufen mit „?“ haben keinen Namen.</p></section>
+    <section class="panel"><h3>Die Vorsilben verraten alles</h3>
+      <table class="tbl2"><tr><th>Zeichen</th><th>Name</th><th>Vorsilbe heißt</th></tr>
+      ${["km","hm","dam","m","dm","cm","mm","µm"].map(u=>`<tr><td><b>${u}</b></td><td>${U[u].n}</td><td>${u==="m"?"Grundeinheit":`${U[u].v} = ${U[u].b}`}</td></tr>`).join("")}</table>
+      <div class="falle"><span class="em">⚠️</span><div><b>Klein schreiben!</b><br>Es heißt <b class="r">km, hm, dm</b>, nicht <s>Km, Hm, Dm</s>. Ein großes M bedeutet „Mega“ (Million), das ist etwas ganz anderes.</div></div></section>`},
+  zoom:{h:()=>`
+    <section class="panel"><h3>Zoom in den Meter</h3><p class="small">Tippe auf ein Stück, dann zoomst du hinein.</p><div class="zoom" id="zm"></div><p class="chain" id="zc"></p></section>
+    <section class="panel"><div class="meta">
+      <div class="mt"><span class="em">✋</span><div><b>1 dm</b>ungefähr so breit wie deine Hand</div></div>
+      <div class="mt"><span class="em">🤙</span><div><b>1 cm</b>ungefähr so breit wie dein kleiner Finger</div></div>
+      <div class="mt"><span class="em">📏</span><div><b>1 mm</b>der kleinste Strich auf deinem Lineal</div></div>
+      <div class="mt"><span class="em">🚶‍♀️</span><div><b>1 m</b>ungefähr ein großer Schritt</div></div></div></section>`,
+    init(){zoomInit()}},
+  runter:{h:()=>`
+    <section class="panel"><div class="merk">Eine Stufe runter: mal 10<small>Die Einheit wird 10-mal kleiner, also brauchst du 10-mal so viele davon.</small></div>
+      ${stair({from:"m",to:"dm",arcs:true})}${stairSum("m","dm")}
+      <div class="meta"><div class="mt"><span class="em">💶</span><div><b>Wie beim Geld</b>Für einen 10-Euro-Schein bekommst du zehn 1-Euro-Münzen. Kleinere Stücke, mehr Stück.</div></div></div></section>
+    <section class="panel"><h3>Beispiel: 7 cm in mm</h3><div class="demo" id="ex1"></div></section>`,
+    init(){stepper($("#ex1"),["7 cm = ? mm","cm → mm: eine Stufe runter <span class=\"note\">also · 10</span>","7 · 10 = 70 <span class=\"note\">eine Null anhängen</span>","7 cm = 70 mm"])}},
+  rauf:{h:()=>`
+    <section class="panel"><div class="merk" style="background:#E8590C">Eine Stufe rauf: durch 10<small>Die Einheit wird 10-mal größer, also brauchst du weniger davon.</small></div>
+      ${stair({from:"cm",to:"dm",arcs:true})}${stairSum("cm","dm")}
+      <div class="meta"><div class="mt"><span class="em">🪙</span><div><b>Wieder wie beim Geld</b>Zehn 1-Euro-Münzen tauschst du gegen einen 10-Euro-Schein. Größeres Stück, weniger Stück.</div></div></div></section>
+    <section class="panel"><h3>Beispiel: 80 mm in cm</h3><div class="demo" id="ex1"></div></section>`,
+    init(){stepper($("#ex1"),["80 mm = ? cm","mm → cm: eine Stufe rauf <span class=\"note\">also : 10</span>","80 : 10 = 8 <span class=\"note\">eine Null weg</span>","80 mm = 8 cm"])}},
+  stufen:{h:()=>`
+    <section class="panel"><p class="worte"><span class="wl">Aus deinem Heft</span>Beim Umrechnen wird die Maßzahl mit der <b>Umrechnungszahl</b> multipliziert oder durch sie dividiert.</p>
+      <table class="tbl2"><tr><th>Stufen</th><th>runter</th><th>rauf</th></tr><tr><td>1</td><td><b>· 10</b></td><td><b>: 10</b></td></tr><tr><td>2</td><td><b>· 100</b></td><td><b>: 100</b></td></tr><tr><td>3</td><td><b>· 1000</b></td><td><b>: 1000</b></td></tr></table>
+      <p class="small">So viele Stufen, so viele Nullen: Runter hängst du sie an, rauf streichst du sie weg.</p></section>
+    <section class="panel"><h3>Beispiel: 3 m in cm</h3>${stair({from:"m",to:"cm",arcs:true})}<div class="demo" id="ex1"></div></section>
+    <section class="panel"><h3>Beispiel: 5000 mm in m</h3>${stair({from:"mm",to:"m",arcs:true,delay:.6})}<div class="demo" id="ex2"></div></section>`,
+    init(){stepper($("#ex1"),["3 m = ? cm","m → dm → cm: zwei Stufen runter <span class=\"note\">· 10 · 10 = · 100</span>","3 · 100 = 300 <span class=\"note\">zwei Nullen anhängen</span>","3 m = 300 cm"]);
+      stepper($("#ex2"),["5000 mm = ? m","mm → cm → dm → m: drei Stufen rauf <span class=\"note\">: 1000</span>","5000 : 1000 = 5 <span class=\"note\">drei Nullen weg</span>","5000 mm = 5 m"])}},
+  riesen:{h:()=>`
+    <section class="panel"><h3>Kilo heißt tausend</h3>${stair({from:"km",to:"m",arcs:true})}${stairSum("km","m")}
+      <div class="falle"><span class="em">⚠️</span><div><b>Achtung, Falle!</b><br>1 km ist nicht <s>das 100-fache</s>, sondern <b class="r">das 1000-fache</b> von 1 m. Von km bis m sind es drei Stufen, weil hm und dam dazwischen stehen.</div></div></section>
+    <section class="panel"><h3>Die Mikrometer-Falle</h3>${stair({from:"mm",to:"µm",arcs:true,delay:.3})}${stairSum("mm","µm")}
+      <div class="falle"><span class="em">⚠️</span><div><b>Hier stimmt „mal 10“ nicht!</b><br>Zwischen mm und µm liegen zwei Stufen ohne eigenen Namen. Darum ist <b class="r">1 mm = 1000 µm</b>, nicht <s>10 µm</s>.</div></div>
+      <div class="meta"><div class="mt"><span class="em">🔬</span><div><b>Wo braucht man µm?</b>Ein Haar ist etwa 70 µm dick, eine Pflanzenzelle etwa 50 µm groß. Das kennst du vom Mikroskop!</div></div></div></section>`},
+  gemischt:{h:()=>`
+    <section class="panel"><h3>Zwei Einheiten auf einmal</h3><p>Erst die große Einheit umrechnen, dann den Rest dazuzählen.</p><div class="demo" id="ex1"></div>
+      <div class="falle"><span class="em">⚠️</span><div><b>Die Null in der Mitte</b><br>4 m 5 cm sind nicht <s>45 cm</s>, sondern 400 cm + 5 cm = <b class="r">405 cm</b>.</div></div></section>
+    <section class="panel"><h3>Und zurück</h3><div class="demo" id="ex2"></div></section>`,
+    init(){stepper($("#ex1"),["3 m 25 cm = ? cm","3 m = 300 cm","300 cm + 25 cm = 325 cm"]);stepper($("#ex2"),["2350 m = ? km ? m","1000 m = 1 km, in 2350 stecken 2 Tausender","2350 m = 2 km 350 m"])}},
+  einheit:{h:()=>`
+    <section class="panel"><h3>Welche Einheit nimmt man?</h3><p>Man nimmt die Einheit, bei der eine gut vorstellbare Zahl herauskommt.</p>
+      <table class="tbl2"><tr><th>Einheit</th><th>passt für</th></tr><tr><td><b>km</b></td><td>Entfernungen zwischen Städten, Marathon</td></tr><tr><td><b>m</b></td><td>Turm, Baum, Sportplatz, Klassenzimmer</td></tr>
+      <tr><td><b>cm</b></td><td>Kuli, Fenster, deine Körpergröße</td></tr><tr><td><b>mm</b></td><td>Draht, Ameise, Münze</td></tr><tr><td><b>µm</b></td><td>Haar, Zelle (nur mit Mikroskop)</td></tr></table></section>`},
+  vergleich:{h:()=>`
+    <section class="panel"><div class="merk">Erst gleiche Einheit, dann vergleichen</div><div class="demo" id="ex1"></div></section>`,
+    init(){stepper($("#ex1"),["3 km ? 2900 m","3 km = 3000 m","3000 m &gt; 2900 m","3 km &gt; 2900 m"])}},
+  rechnen:{h:()=>`
+    <section class="panel"><div class="merk">Erst gleiche Einheit, dann rechnen</div><div class="demo" id="ex1"></div>
+      <p class="small">Bei Sachaufgaben: Lies genau, in welcher Einheit die Antwort sein soll.</p></section>`,
+    init(){stepper($("#ex1"),["2 m + 35 cm = ? cm","2 m = 200 cm","200 cm + 35 cm = 235 cm"])}},
+  detektiv:{h:()=>`
+    <section class="panel"><h3>Die häufigsten Fehler</h3><div class="meta">
+      <div class="mt"><span class="em">1️⃣</span><div><b>mm und µm</b>1 mm = 1000 µm, nicht 10 µm.</div></div>
+      <div class="mt"><span class="em">2️⃣</span><div><b>km und m</b>1 km = 1000 m, also das 1000-fache.</div></div>
+      <div class="mt"><span class="em">3️⃣</span><div><b>Stufen falsch gezählt</b>52 m in cm sind zwei Stufen: 5200 cm, nicht 520 cm.</div></div>
+      <div class="mt"><span class="em">4️⃣</span><div><b>Null vergessen</b>4 m 5 cm = 405 cm.</div></div></div></section>`}
+};
+function learn(id){R=null;const c=chOf(id),L=LEARN[id];
+  app.innerHTML=`${backBar()}${chHead(c)}${L?L.h():""}<button class="go" id="los">Jetzt üben</button>`;
+  $("#cbk").onclick=home;$("#los").onclick=()=>startRound(id);if(L&&L.init)L.init();scrollTo(0,0)}
+
+/* Zoom: 1 m → 10 dm → 10 cm → 10 mm → (1000 µm) */
+function zoomInit(){const LV=[["1 m","dm",10],["1 dm","cm",10],["1 cm","mm",10],["1 mm","µm",1000]];let lvl=0;
+  const draw=()=>{let h="";for(let i=0;i<=lvl;i++){const [whole,part,n]=LV[i];const cells=n===1000?10:n;
+      h+=`<div class="zlab"><span>${whole}</span><span>= ${fmt(n)} ${part}</span></div><div class="zrow" data-l="${i}">${Array.from({length:cells},(_,k)=>`<button type="button" aria-label="${n===1000?"100 µm":"1 "+part}" ${i===lvl&&lvl<3?"":"disabled"} class="${i<lvl&&k===0?"pick":""}">${n===1000?"100":k+1}</button>`).join("")}</div>`;
+      if(i<lvl)h+=`<svg class="zfun" viewBox="0 0 360 16" preserveAspectRatio="none"><polygon points="0,0 36,0 360,16 0,16"/></svg>`}
+    if(lvl===3)h+=`<p class="small" style="text-align:center">Unter dem Mikroskop: Ein Millimeter hat <b>1000 µm</b>. Jedes Kästchen hier ist schon 100 µm. Hier gilt nicht mal 10, sondern mal 1000!</p>`;
+    $("#zm").innerHTML=h+(lvl>0?`<button class="ghost" id="zr" type="button">Wieder zum Meter</button>`:"");
+    const ch=["1 m","10 dm","100 cm","1000 mm"].slice(0,lvl+2).map((x,i)=>i?`= <span class="u">${x}</span>`:x).join(" ");
+    $("#zc").innerHTML=lvl<3?ch:"1 m = 10 dm = 100 cm = 1000 mm<br>1 mm = <span class=\"u\">1000 µm</span>";
+    $("#zm").querySelectorAll(`.zrow[data-l="${lvl}"] button:not([disabled])`).forEach(b=>b.onclick=()=>{lvl++;sfxPop();draw()});
+    if($("#zr"))$("#zr").onclick=()=>{lvl=0;draw()}};
+  draw()}
+
+/* ================= Runde ================= */
+let R=null;
+function startRound(id){const c=chOf(id);stopBlitz();
+  const pool=c.types||PROBE;const n=c.test?c.n:lwFragen(c.n);
+  let base=shuffle(Array.from(new Set(pool))).slice(0,n);while(base.length<n)base.push(pick(pool));
+  let list=shuffle(base);for(let i=1;i<list.length;i++)if(list[i]===list[i-1]){const j=list.findIndex((x,k)=>k>i&&x!==list[i]&&x!==list[i-1]);if(j>0)[list[i],list[j]]=[list[j],list[i]]}
+  R={id,i:0,ok:0,res:[],miss:[],extra:0,test:!!c.test,denk:DENK.has(id)&&S.hilfe};
+  R.tasks=list.map(k=>Object.assign(T[k](),{type:k}));R.n0=R.tasks.length;showTask()}
+function track(){$("#track").innerHTML=R.tasks.map((_,i)=>`<i class="${i<R.res.length?(R.res[i]?"ok":"no"):(i===R.i?"now":"")}"></i>`).join("")}
+function showTask(){const t=R.tasks[R.i];R.locked=false;
+  app.innerHTML=`<div class="topbar"><button id="quit" aria-label="Runde beenden"></button><div class="track" id="track"></div></div>
+    <div class="q"><b>${t.q}</b><span class="lk">${t.rep?"Nochmal":t.lk}</span></div>
+    <section class="stage" id="cb"></section>`;
+  $("#quit").onclick=()=>R&&R.test?home():learnOrHome();track();
+  const cb=$("#cb");
+  let h=t.show?`<div class="show">${t.show}</div>`:"";
+  if(t.kind==="mc")h+=`<div class="opts ${t.g2?"g2":""} ${t.g3?"g3":""}">${t.opts.map((o,i)=>`<button class="opt ${o.up?"up":""}" data-i="${i}">${o.h}</button>`).join("")}</div>`;
+  else if(t.kind==="order")h+=`<div class="ord">${shuffle(t.items).map(it=>`<button class="opt ordb" data-v="${it.v}">${it.h}</button>`).join("")}</div>`;
+  else if(t.kind==="conv"&&R.denk&&t.denk)h+=`<div class="denk" id="denk"><div class="show">${stair({from:t.c.a,to:t.c.b})}</div><p class="dq">Denk-Schritt: Wie rechnest du von ${t.c.a} nach ${t.c.b}?</p>
+      <div class="opts g3">${["· 10","· 100","· 1000",": 10",": 100",": 1000"].map(x=>`<button class="opt ${x[0]===":"?"up":""}" data-z="${x}">${x}</button>`).join("")}</div></div><div id="kpw" hidden>${keypad(1)}</div>`;
+  else h+=(t.kind==="conv"||t.c?`<button class="ghost hintb" id="hint" type="button">${I.stairs}<span>Treppe zeigen</span></button><div id="hintw"></div>`:"")+keypad(t.ans.length);
+  cb.innerHTML=h;
+  if(t.kind==="mc")cb.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(R.locked)return;const o=t.opts[+b.dataset.i];
+    cb.querySelectorAll(".opt").forEach((x,i)=>{x.disabled=true;if(t.opts[i].ok)x.classList.add("ok")});if(!o.ok)b.classList.add("bad");done(o.ok,t.ex)});
+  else if(t.kind==="order")wireOrder(cb,t);
+  else{if($("#denk"))wireDenk(cb,t);
+    if($("#hint"))$("#hint").onclick=()=>{const w=$("#hintw");w.innerHTML=w.innerHTML?"":`<div class="show">${stair({from:t.c.a,to:t.c.b})}</div>`};
+    wireKeypad(cb,t.ans,ok=>done(ok&&!R.denkMiss,(ok?(R.denkMiss?"Die Zahl stimmt, aber beim Denk-Schritt hast du dich vertan. ":""):`Richtig ist <b>${t.ans.map(fmt).join(" und ")}</b>. `)+t.ex))}
+  R.denkMiss=false;
+  scrollTo(0,0)}
+function learnOrHome(){const id=R&&R.id;R=null;if(id&&LEARN[id])return learn(id);home()}
+/* Denk-Schritt: erst die Umrechnungszahl, dann laufen die Bögen über die Treppe, dann der Ziffernblock */
+function wireDenk(cb,t){const c=t.c,ans=(c.d>0?"·":":")+" "+fmt(c.Z);
+  $("#denk").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(R.locked||b.disabled)return;const ok=b.dataset.z===ans;
+    $("#denk").querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.z===ans)x.classList.add("ok")});
+    if(!ok){b.classList.add("bad");R.denkMiss=true;sfxBad()}else sfxPop();
+    $("#denk").querySelector(".show").innerHTML=stair({from:c.a,to:c.b,arcs:true})+`<p class="ssum">${stufW(Math.abs(c.d))} ${c.d>0?"runter":"rauf"} → <b class="${c.d>0?"":"up"}">${ans}</b></p>`;
+    $("#denk").querySelector(".dq").textContent=ok?"Genau! Jetzt rechne:":"Schau auf die Bögen. Jetzt rechne:";
+    $("#kpw").hidden=false;setTimeout(()=>$("#kpw").scrollIntoView({behavior:"smooth",block:"end"}),250)})}
+function keypad(nSlots){return `<div class="kp">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join("")}<button class="del" data-k="del" aria-label="Löschen">${I.del}</button><button data-k="0">0</button><button class="ok" data-k="ok" disabled>${nSlots>1?"Weiter":"OK"}</button></div>`}
+/* Ziffernblock mit einer oder zwei Lücken (eigener Block, damit keine Handy-Tastatur aufspringt) */
+function wireKeypad(cb,ans,fin){R.sl=ans.map(()=>"");R.si=0;
+  const okB=()=>cb.querySelector(".kp .ok");
+  const mark=()=>{ans.forEach((_,i)=>{const s=$("#slot"+i);if(s)s.classList.toggle("cur",i===R.si)});okB().disabled=!R.sl[R.si];okB().textContent=R.si<ans.length-1?"Weiter":"OK"};
+  R.kp=k=>{if(R.locked)return;
+    if(k==="ok"){if(!R.sl[R.si])return;if(R.si<ans.length-1){R.si++;mark();return}
+      const oks=ans.map((a,i)=>R.sl[i]===a),ok=oks.every(Boolean);ans.forEach((_,i)=>{const s=$("#slot"+i);s.classList.remove("cur");s.classList.add(oks[i]?"ok":"bad")});
+      cb.querySelectorAll(".kp button").forEach(b=>b.disabled=true);fin(ok);return}
+    let v=R.sl[R.si];if(k==="del"){if(!v&&R.si>0){R.si--;mark();return}v=v.slice(0,-1)}else if(v.length<8)v=(v==="0"?"":v)+k;
+    R.sl[R.si]=v;const s=$("#slot"+R.si);s.textContent=v?fmt(v):"?";mark()};
+  cb.querySelectorAll(".kp button").forEach(b=>b.onclick=()=>R.kp(b.dataset.k));
+  cb.querySelectorAll(".slot[data-si]").forEach(s=>s.onclick=()=>{if(R.locked)return;const i=+s.dataset.si;if(i<=R.sl.findIndex(x=>!x)||R.sl[i]||i===0){R.si=i;mark()}});
+  mark()}
+document.addEventListener("keydown",e=>{if(!R||!R.kp||R.locked||e.metaKey||e.ctrlKey||e.altKey||!$(".kp")||($("#kpw")&&$("#kpw").hidden))return;
+  if(/^[0-9]$/.test(e.key))R.kp(e.key);else if(e.key==="Backspace")R.kp("del");else if(e.key==="Enter"){e.preventDefault();R.kp("ok")}});
+/* Reihenfolge antippen */
+function wireOrder(cb,t){const seq=[];const btns=[...cb.querySelectorAll(".ordb")];const sorted=t.items.slice().sort((a,b)=>a.v-b.v);
+  const paint=()=>btns.forEach(b=>{const k=seq.indexOf(b);b.classList.toggle("set",k>=0);const nr=b.querySelector(".nr");if(nr)nr.remove();if(k>=0)b.insertAdjacentHTML("beforeend",`<span class="nr">${k+1}</span>`)});
+  btns.forEach(b=>b.onclick=()=>{if(R.locked)return;const k=seq.indexOf(b);if(k>=0)seq.splice(k);else{seq.push(b);sfxPop()}paint();
+    if(seq.length===btns.length){const ok=seq.every((x,i)=>+x.dataset.v===sorted[i].v);btns.forEach(x=>x.disabled=true);
+      seq.forEach((x,i)=>x.classList.add(+x.dataset.v===sorted[i].v?"ok":"bad"));
+      done(ok,(ok?"":`Richtig: <b>${sorted.map(x=>x.h).join(" → ")}</b>. `)+t.ex)}})}
+
+function done(ok,ex){if(R.locked)return;R.locked=true;R.kp=null;const t=R.tasks[R.i];
+  R.res.push(ok);if(ok&&!t.rep)R.ok++;if(!ok&&!t.rep)R.miss.push(t);
+  /* Falsch? Eine neue Aufgabe derselben Art kommt am Ende noch einmal (höchstens 3 extra), nicht im Probe-Test */
+  if(!ok&&!R.test&&R.extra<3){R.extra++;R.tasks.push(Object.assign(T[t.type](),{type:t.type,rep:true}))}
+  ok?sfxOk():sfxBad();track();
+  const cb=$("#cb");
+  if(t.kind==="conv"){const k=cb.querySelector(".kp");const st=`<div class="show">${stair({from:t.c.a,to:t.c.b,arcs:true})}${stairSum(t.c.a,t.c.b,t.c.val)}</div>`;
+    if($("#denk")){$("#kpw").remove()}else{if(k)k.outerHTML=st;const hb=$("#hint");if(hb)hb.remove();const hw=$("#hintw");if(hw)hw.remove()}}
+  else if(t.after){const s=cb.querySelector(".stair");if(s)s.outerHTML=t.after;else{const k=cb.querySelector(".kp");if(k)k.insertAdjacentHTML("beforebegin",`<div class="show">${t.after}</div>`)}}
+  if(t.kind==="kp"){const k=cb.querySelector(".kp");if(k)k.remove();const hb=$("#hint");if(hb)hb.remove()}
+  const fb=document.createElement("div");fb.className="fb "+(ok?"ok":"bad");fb.setAttribute("role","status");
+  fb.innerHTML=`<strong>${ok?pick(["Richtig!","Super!","Genau!","Klasse!","Stark!"]):"Nicht ganz"}</strong><p>${ex}</p>`;
+  const nx=document.createElement("button");nx.className="next";nx.type="button";nx.textContent=R.i+1>=R.tasks.length?"Ergebnis":"Weiter";
+  nx.onclick=()=>{R.i++;R.i>=R.tasks.length?endRound():showTask()};
+  lwSheet(cb,ok,[fb,nx])}
+function endRound(){const c=chOf(R.id),n=R.n0,ok=R.ok,q=ok/n;const st=q>=.9?3:q>=.7?2:q>=.5?1:0;
+  S.best[R.id]=Math.max(S.best[R.id]||0,st);save();
+  const k=CH.indexOf(c),nxt=c.test?null:CH[k+1];
+  const cheer=["Dranbleiben, das wird!","Gut gemacht!","Stark!","Super, du bist eine Meter-Meisterin!"][st];
+  const topics=[...new Set(R.miss.map(t=>TOPIC[t.topic]||t.topic))];
+  app.innerHTML=`<section class="result">${metti()}<h2>${cheer}</h2><div class="bigstars">${[0,1,2].map(i=>I.star(i<st).replace("<svg",`<svg class="s${i+1}"`)).join("")}</div>
+    <p class="lead"><b>${ok} von ${n}</b> beim ersten Versuch richtig${R.extra?`<br><span class="small">${R.extra} ${R.extra===1?"Aufgabe hast":"Aufgaben hast"} du zusätzlich wiederholt.</span>`:""}</p>
+    ${topics.length?`<div class="panel missed"><b>Schau dir das noch einmal an:</b><ul>${topics.map(x=>`<li>${x}</li>`).join("")}</ul><button class="ghost" id="fm">${I.play}Film nochmal ansehen</button></div>`:""}
+    <button class="go" id="again">Nochmal üben</button>
+    ${nxt&&st>=2?`<button class="ghost" id="nx">Weiter: ${nxt.t}</button>`:""}
+    <button class="ghost" id="hm">Alle Kapitel</button></section>`;
+  if(st>=2)beep([523.25,659.25,783.99,1046.5],.2);
+  const id=R.id;R=null;
+  $("#again").onclick=()=>startRound(id);$("#hm").onclick=home;if($("#nx"))$("#nx").onclick=()=>openCh(nxt.id);if($("#fm"))$("#fm").onclick=film;
+  scrollTo(0,0)}
+
+/* ================= Blitz-Training ================= */
+let B=null;
+function stopBlitz(){if(B&&B.tm)clearInterval(B.tm);B=null}
+function blitzIntro(){R=null;stopBlitz();const c=chOf("blitz");
+  app.innerHTML=`${backBar()}<div><span class="eyebrow">Training</span><h2>${c.t}</h2></div>
+    <section class="panel"><p>60 Sekunden, so viele Umrechnungen wie möglich. Kein Denk-Schritt, keine Treppe: Jetzt soll es von allein gehen!</p>
+    <table class="tbl2"><tr><th>Sterne</th><th>richtig</th></tr><tr><td>⭐</td><td>6</td></tr><tr><td>⭐⭐</td><td>10</td></tr><tr><td>⭐⭐⭐</td><td>15</td></tr></table>
+    ${S.blitzRek?`<p class="ssum">Dein Rekord: <b>${S.blitzRek}</b></p>`:""}</section>
+    <button class="go" id="los">${I.bolt}Los geht’s</button>`;
+  $("#cbk").onclick=home;$("#los").onclick=startBlitz;scrollTo(0,0)}
+function blitzTask(){const B5=["km","m","dm","cm","mm"];let a,b;do{a=pick(B5);b=pick(B5)}while(a===b||Math.abs(stufen(a,b))>3);
+  const d=stufen(a,b),k=Math.abs(d);const v=k===3?rnd(2,9):pick([rnd(2,9),rnd(11,99)]);return mkConv(a,b,v)}
+function startBlitz(){R={id:"blitz",kp:null,locked:false};B={left:60,score:0,wrong:0};
+  app.innerHTML=`<div class="topbar"><button id="quit" aria-label="Training beenden"></button><div class="blitzhead grow"><span class="clock" id="clk">60</span><span class="grow"></span><span class="score" id="sc">0 richtig</span></div></div>
+    <section class="stage" id="cb"><div class="show" id="bq"></div><p class="flash" id="fl"></p>${keypad(1)}</section>`;
+  $("#quit").onclick=()=>{stopBlitz();blitzIntro()};
+  const next=()=>{const c=blitzTask();B.c=c;$("#bq").innerHTML=`<div class="eq"><span>${fmt(c.val)} <span class="u">${c.a}</span></span><span>=</span><span>${SL(0)} <span class="u">${c.b}</span></span></div>`;
+    R.locked=false;wireKeypad($("#cb"),[String(c.res)],ok=>{if(!B)return;R.locked=true;const fl=$("#fl");
+      if(ok){B.score++;sfxOk();fl.className="flash ok";fl.textContent=pick(["Richtig!","Super!","Weiter so!","Zack!"]);$("#sc").textContent=B.score+" richtig";setTimeout(()=>B&&next(),350)}
+      else{B.wrong++;sfxBad();fl.className="flash bad";fl.innerHTML=`Richtig wäre ${fmt(c.res)} ${c.b} (${stufW(Math.abs(c.d))} ${c.d>0?"runter":"rauf"})`;setTimeout(()=>B&&next(),1700)}})};
+  next();
+  B.tm=setInterval(()=>{if(!B)return;B.left--;const k=$("#clk");if(k){k.textContent=B.left;k.classList.toggle("low",B.left<=10)}if(B.left<=0)endBlitz()},1000);scrollTo(0,0)}
+function endBlitz(){const sc=B.score,wr=B.wrong;stopBlitz();R=null;const st=sc>=15?3:sc>=10?2:sc>=6?1:0;const rek=sc>S.blitzRek;
+  S.best.blitz=Math.max(S.best.blitz||0,st);if(rek)S.blitzRek=sc;save();if(st>=2||rek)beep([523.25,659.25,783.99,1046.5],.2);
+  app.innerHTML=`<section class="result">${metti()}<h2>${rek&&sc>0?"Neuer Rekord!":["Weiter üben, das wird!","Gut gemacht!","Stark!","Blitzschnell!"][st]}</h2>
+    <div class="bigstars">${[0,1,2].map(i=>I.star(i<st).replace("<svg",`<svg class="s${i+1}"`)).join("")}</div>
+    <p class="lead"><b>${sc} richtig</b> in 60 Sekunden${wr?`, ${wr} falsch`:""}</p><p class="small">Rekord: ${S.blitzRek}</p>
+    <button class="go" id="again">${I.bolt}Nochmal</button><button class="ghost" id="hm">Alle Kapitel</button></section>`;
+  $("#again").onclick=startBlitz;$("#hm").onclick=home;scrollTo(0,0)}
+
+/* ================= Treppen-Labor (Entdecken) ================= */
+function labor(){R=null;stopBlitz();let a="m",b="cm",ex=null;
+  app.innerHTML=`${backBar()}<div><span class="eyebrow">Entdecken</span><h2>Treppen-Labor</h2><p class="small" style="margin-top:4px">Tippe auf eine Stufe zum Starten (blau) und dann auf eine Ziel-Stufe (gelb).</p></div>
+    <section class="panel"><div id="lst"></div><div class="legend"><span><i style="background:var(--lw-ma)"></i>Start</span><span><i style="background:var(--lw-sun)"></i>Ziel</span></div><div id="lsum"></div>
+      <button class="ghost" id="lnew" type="button">Anderes Beispiel</button></section>
+    <section class="panel"><h3>Merkzettel</h3><div class="merk">Runter: mal 10 · Rauf: durch 10<small>So viele Stufen, so viele Nullen.</small></div>
+      <p class="chain">1 km = 1000 m<br>1 m = 10 dm = 100 cm = 1000 mm<br>1 mm = <span class="u">1000 µm</span></p>
+      <div class="falle"><span class="em">⚠️</span><div><b>Zwei Fallen</b><br>km → m sind drei Stufen: <b class="r">· 1000</b>. mm → µm sind auch drei Stufen (zwei ohne Namen): <b class="r">· 1000</b>.</div></div></section>`;
+  let pickA=true;
+  const draw=()=>{$("#lst").innerHTML=stair({mu:true,from:a,to:b,arcs:a!==b,tap:true});
+    $("#lst").querySelectorAll(".stp[data-u]").forEach(g=>g.onclick=()=>{const u=g.dataset.u;if(pickA){a=u;b=u;pickA=false}else{b=u;pickA=true}ex=null;sfxPop();draw()});
+    if(a===b){$("#lsum").innerHTML=`<p class="ssum">Start: <b>${a}</b> (${U[a].n}). Jetzt das Ziel antippen.</p>`;return}
+    if(!ex)ex=mkConv(a,b);$("#lsum").innerHTML=stairSum(a,b)+`<p class="ssum">Beispiel: ${fmt(ex.val)} ${a} = <b class="${ex.d>0?"":"up"}">${fmt(ex.res)} ${b}</b></p>`};
+  $("#lnew").onclick=()=>{ex=null;draw()};$("#cbk").onclick=home;draw();scrollTo(0,0)}
+
+/* ================= Erklär-Chat (lernwelt-chat.js) ================= */
+const CHATS=[
+ {name:'Mikrometer',title:'Ben',sub:'online',ava:'B',lines:[
+  {w:'Ben',t:'In Bio steht, eine Zelle ist 50 µm groß. Und 1 mm sind 10 µm, oder? 🤔'},
+  {t:'Vorsicht, Falle! Zwischen mm und µm liegen ___ Stufen ohne Namen.',a:['zwei'],o:['zwei','keine','zehn'],ex:'Dort fehlen zwei Stufen, insgesamt sind es drei.'},
+  {t:'Darum ist 1 mm = ___ µm.',a:['1000'],o:['1000','10','100'],ex:'Drei Stufen runter: · 1000.'},
+  {t:'Eine Zelle mit 50 µm ist also viel kleiner als 1 ___.',a:['mm'],o:['mm','µm','km'],ex:'50 µm sind nur ein Zwanzigstel Millimeter.'},
+  {w:'Ben',t:'Krass, dann passen 20 Zellen in einen Millimeter 🔬'}]},
+ {name:'52 m in cm',title:'Mia',sub:'online',ava:'M',lines:[
+  {w:'Mia',t:'Ich hab 52 m = 520 cm. Stimmt das? 😅'},
+  {t:'Fast! Von m nach cm sind es ___ Stufen runter.',a:['zwei'],o:['zwei','eine','drei'],ex:'m → dm → cm.'},
+  {t:'Zwei Stufen heißt mal ___.',a:['100'],o:['100','10','1000'],ex:'· 10 · 10 = · 100.'},
+  {t:'Also 52 m = ___ cm.',a:['5200'],o:['5200','520','52000'],ex:'52 · 100 = 5200, zwei Nullen anhängen.'},
+  {w:'Mia',t:'Ich hatte nur eine Stufe gezählt 🙈 Danke!'}]},
+ {name:'Kilometer',title:'Klasse 5 💬',sub:'Lena, Tom, du',ava:'5',lines:[
+  {w:'Lena',t:'Wir laufen beim Spendenlauf 3 km. Wie viele Meter sind das?'},
+  {w:'Tom',t:'300 m, oder? 1 km ist das 100-fache von 1 m.'},
+  {t:'Nein, Tom! Kilo heißt ___.',a:['tausend'],o:['tausend','hundert','zehn'],ex:'Kilo = tausend, wie bei Kilogramm.'},
+  {t:'1 km ist also das ___-fache von 1 m.',a:['1000'],o:['1000','100','10'],ex:'km → hm → dam → m: drei Stufen.'},
+  {t:'3 km = ___ m.',a:['3000'],o:['3000','300','30'],ex:'3 · 1000 = 3000.'},
+  {w:'Lena',t:'3000 m, puh, das ist weit 😅 Aber machbar!'}]},
+ {name:'Gemischt',title:'Tom',sub:'online',ava:'T',lines:[
+  {w:'Tom',t:'Mein Zimmer ist 4500 mm lang. Wie schreibe ich das mit m und cm?'},
+  {t:'Erst mm in cm: eine Stufe rauf, also durch ___.',a:['10'],o:['10','100','1000'],ex:'mm → cm: : 10.'},
+  {t:'4500 mm = ___ cm.',a:['450'],o:['450','45','4500'],ex:'Eine Null weg.'},
+  {t:'100 cm sind 1 m. 450 cm = 4 m ___ cm.',a:['50'],o:['50','5','500'],ex:'400 cm = 4 m, Rest 50 cm.'},
+  {w:'Tom',t:'4 m 50 cm, das klingt viel besser 👍'}]}
+];
+function chat(){R=null;const c=chOf("chat");
+  app.innerHTML=`${backBar()}${chHead(c)}<p class="small">Deine Freunde verstehen etwas nicht. Erklär es ihnen Schritt für Schritt. Jeder Chat ohne Fehler bringt einen Stern.</p>
+    <div class="chatbox" id="chatbox"></div>`;
+  $("#cbk").onclick=home;
+  if(!window.lwChatPanel){$("#chatbox").innerHTML=`<p class="small">Der Chat lädt gerade nicht. Versuch es später nochmal.</p>`;return}
+  lwChatPanel($("#chatbox"),{fach:'ma',people:{Lena:'#E0567A',Tom:'#2F80ED',Mia:'#8B4FE0',Ben:'#E07B12'},chats:CHATS,
+    onEnd:function(i,res){if(res.every(r=>r.ok)){S.chat[i]=true;S.best.chat=Math.min(3,Object.keys(S.chat).length);save();beep([523.25,659.25,783.99],.16)}}});
+  scrollTo(0,0)}
+
+/* ================= Film: Die Einheiten-Treppe ================= */
+/* Jede Szene ist HTML; Elemente mit data-k erscheinen beim k-ten Satz, data-o blendet sie ab Satz o wieder aus.
+   Die Sätze liest die Sprachausgabe des Geräts vor (Untertitel laufen immer mit). */
+const zr=(n,lab)=>`<div class="zrow ${n===1?"one":""}">${Array.from({length:n},(_,i)=>`<span>${n===1?lab:i+1}</span>`).join("")}</div>`;
+const SCENES=[
+ {h:`${metti()}<div class="fbig" data-k="0">Die Einheiten-Treppe</div><div class="fsm" data-k="1">vom Kilometer bis zum Mikrometer</div>`,
+  s:["Hallo Nea! Ich bin Metti, das Maßband.","Heute nehme ich dich mit auf eine Reise durch die Längen: vom Kilometer bis zum Mikrometer."]},
+ {h:`<div class="fmid" data-k="0">Größen kann man messen</div><div class="fsplit" data-k="1"><div><span class="bx z">3</span><small>Maßzahl</small></div><div><span class="bx e">m</span><small>Maßeinheit</small></div></div>
+   <div class="fchips" data-k="2"><span class="fchip">3 m</span><span class="fchip">3 cm</span><span class="fchip">3 km</span></div>`,
+  s:["Erst ein Wort aus deinem Heft: Größe. Eine Größe ist etwas, das man messen kann, zum Beispiel eine Länge.","Ein Größenwert hat immer zwei Teile: die Maßzahl, hier die Drei, und die Maßeinheit, hier Meter.","Ohne Einheit weiß niemand, ob du drei Meter, drei Zentimeter oder drei Kilometer meinst. Darum schreibst du die Einheit immer dazu."]},
+ {h:`<div class="frow" data-k="0"><span class="em">✏️✏️✏️✏️✏️</span></div><div class="fmid" data-k="0">Tisch = 5 Bleistiftlängen</div><div class="fwarn" data-k="1">Jeder Bleistift ist anders lang!</div>
+   <div class="merk" data-k="2">Der Meter ist für alle gleich.<small>Grundeinheit der Länge: 1 m</small></div>`,
+  s:["Messen heißt zählen: Wie oft passt eine Maßeinheit in die Länge? Dieser Tisch ist fünf Bleistifte lang.","Aber dein Bleistift ist anders lang als meiner. Dann kommt bei jedem etwas anderes heraus.","Darum gibt es eine Einheit, die für alle gleich ist: den Meter. Er ist die Grundeinheit der Länge."]},
+ {h:`<div class="zoom"><div data-k="0"><div class="zlab"><span>1 m</span></div>${zr(1,"1 m")}</div>
+   <div data-k="1"><div class="zlab"><span>1 m</span><span>= 10 dm ✋</span></div>${zr(10)}</div>
+   <div data-k="2"><div class="zlab"><span>1 dm</span><span>= 10 cm 🤙</span></div>${zr(10)}</div>
+   <div data-k="3"><div class="zlab"><span>1 cm</span><span>= 10 mm 📏</span></div>${zr(10)}</div></div>
+   <div class="chain" data-k="4">1 m = 10 dm = 100 cm = 1000 mm</div>`,
+  s:["Hier ist ein Meter. Jetzt zoomen wir hinein!","Ein Meter hat zehn Dezimeter. Ein Dezimeter ist ungefähr so breit wie deine Hand.","Ein Dezimeter hat zehn Zentimeter. Ein Zentimeter ist ungefähr so breit wie dein kleiner Finger.","Und ein Zentimeter hat zehn Millimeter. Ein Millimeter ist der kleinste Strich auf deinem Lineal.","Siehst du das Muster? Immer zehn Stück. Darum hat ein Meter hundert Zentimeter und tausend Millimeter."]},
+ {h:`<div class="frow" data-k="0"><span class="em">🚌</span>10 m = 1 dam</div><div class="frow" data-k="1"><span class="em">⚽</span>100 m = 1 hm</div><div class="frow" data-k="2"><span class="em">🚶‍♀️</span>1000 m = 1 km</div>`,
+  s:["Jetzt geht es nach oben. Zehn Meter sind ein Dekameter. So lang ist ungefähr ein Bus.","Zehn Dekameter, also hundert Meter, sind ein Hektometer. So lang ist ungefähr ein Fußballplatz.","Und zehn Hektometer, also tausend Meter, sind ein Kilometer. Dafür läufst du ungefähr eine Viertelstunde."]},
+ {h:`<div data-k="0" style="width:100%">${stair({})}</div><div class="fchips" data-k="1"><span class="fchip">Obereinheiten: km hm dam</span><span class="fchip">Grundeinheit: m</span><span class="fchip">Untereinheiten: dm cm mm</span></div>`,
+  s:["Jetzt stellen wir alle Einheiten auf eine Treppe. Ganz oben steht der Kilometer, die größte Einheit.","Dann kommen Hektometer und Dekameter, der Meter, und darunter Dezimeter, Zentimeter und Millimeter."]},
+ {h:`<div data-k="0" style="width:100%">${stair({from:"m",to:"dm",arcs:true})}</div><div class="merk" data-k="1">Runter: mal 10</div>
+   <div class="frow" data-k="2"><span class="note">10 €</span>=<span class="coins">${'<span class="coin">1 €</span>'.repeat(10)}</span></div>`,
+  s:["Gehst du eine Stufe runter, wird die Einheit zehnmal kleiner. Dann brauchst du zehnmal so viele davon.","Also rechnest du mal zehn. Runter heißt mal zehn!","Das ist wie beim Geld: Für einen Zehn-Euro-Schein bekommst du zehn Ein-Euro-Münzen."]},
+ {h:`<div data-k="0" style="width:100%">${stair({from:"dm",to:"m",arcs:true})}</div><div class="merk" data-k="1" style="background:#E8590C">Rauf: durch 10</div>`,
+  s:["Gehst du eine Stufe rauf, wird die Einheit zehnmal größer. Dann brauchst du weniger davon.","Also rechnest du geteilt durch zehn. Rauf heißt durch zehn!"]},
+ {h:`<div class="fmid" data-k="0">3 m = ? cm</div><div data-k="0" data-o="1" style="width:100%">${stair({from:"m",to:"cm"})}</div><div data-k="1" style="width:100%">${stair({from:"m",to:"cm",arcs:true})}</div>
+   <div class="ssum" data-k="1">zwei Stufen runter → <b>· 100</b></div><div class="chain" data-k="2">3 → 30 → <span class="u">300</span><br>3 m = 300 cm</div>`,
+  s:["Ein Beispiel: Wie viele Zentimeter sind drei Meter?","Von Meter zu Zentimeter sind es zwei Stufen runter. Zweimal mal zehn ist mal hundert.","Drei mal hundert ist dreihundert. Drei Meter sind dreihundert Zentimeter. Du hängst einfach zwei Nullen an."]},
+ {h:`<div class="fmid" data-k="0">5000 mm = ? m</div><div data-k="0" data-o="1" style="width:100%">${stair({from:"mm",to:"m"})}</div><div data-k="1" style="width:100%">${stair({from:"mm",to:"m",arcs:true})}</div>
+   <div class="ssum" data-k="1">drei Stufen rauf → <b class="up">: 1000</b></div><div class="chain" data-k="2">5000 mm = 5 m</div>`,
+  s:["Und andersherum: Wie viele Meter sind fünftausend Millimeter?","Von Millimeter zu Meter sind es drei Stufen rauf. Also geteilt durch tausend.","Du streichst drei Nullen weg: Fünftausend Millimeter sind fünf Meter."]},
+ {h:`<div data-k="0" style="width:100%">${stair({from:"km",to:"m",arcs:true})}</div><div class="merk" data-k="1">1 km = 1000 m<small>Kilo heißt tausend</small></div><div class="fwarn" data-k="1">das 1000-fache, nicht das 100-fache!</div>`,
+  s:["Merk dir besonders gut: Kilo heißt tausend. Von Kilometer zu Meter sind es drei Stufen.","Ein Kilometer sind also tausend Meter. Ein Kilometer ist das Tausendfache von einem Meter, nicht das Hundertfache!"]},
+ {h:`<div class="fmid" data-k="0">⚠️ Achtung, Falle!</div><div data-k="0" data-o="1" style="width:100%">${stair({mu:true,from:"mm",to:"µm"})}</div><div data-k="1" style="width:100%">${stair({mu:true,from:"mm",to:"µm",arcs:true})}</div>
+   <div class="fwarn" data-k="2">1 mm = 1000 µm (nicht 10!)</div><div class="frow" data-k="3"><span class="em">🔬</span>Haar ≈ 70 µm</div>`,
+  s:["Jetzt kommt eine Falle! Ganz unten wohnt der Mikrometer. Den brauchst du für winzige Dinge.","Zwischen Millimeter und Mikrometer liegen zwei Stufen, die keinen Namen haben. Zusammen sind das drei Stufen.","Darum ist ein Millimeter tausend Mikrometer, nicht zehn! Hier gilt mal tausend.","Ein Haar ist ungefähr siebzig Mikrometer dick. So etwas siehst du nur unter dem Mikroskop."]},
+ {h:`${metti()}<div class="merk" data-k="0">Runter: mal 10 · Rauf: durch 10<small>Zähl die Stufen!</small></div><div class="fmid" data-k="1">Jetzt bist du dran!</div>`,
+  s:["Das Wichtigste noch einmal: Zähl die Stufen. Jede Stufe runter heißt mal zehn, jede Stufe rauf heißt durch zehn.","Jetzt bist du dran. Viel Spaß beim Üben!"]}
+];
+const FSTEPS=SCENES.flatMap((sc,i)=>sc.s.map((t,k)=>({sc:i,k,t})));
+const F={i:0,play:false,ton:true,shown:-1};
+function film(){R=null;stopBlitz();hush();F.i=0;F.play=false;F.shown=-1;
+  app.innerHTML=`${backBar()}${chHead(chOf("film"))}
+    <div class="fstage" id="fst"></div>
+    <div class="fcap" id="fcap" aria-live="polite"></div>
+    <div class="fdots" id="fdots"></div>
+    <div class="fctl"><button id="fprev" aria-label="Szene zurück">${I.prev}</button><button class="pp" id="fpp" aria-label="Abspielen">${I.play}</button><button id="fnext" aria-label="Nächste Szene">${I.nextS}</button><button id="fton" aria-label="Ton aus">${I.ton}</button></div>
+    ${TTS.ok?"":`<p class="small" style="text-align:center">Dein Gerät kann gerade nicht vorlesen. Die Untertitel laufen trotzdem mit.</p>`}
+    <div id="fend"></div>`;
+  $("#cbk").onclick=()=>{hush();F.play=false;home()};
+  $("#fpp").onclick=()=>F.play?fPause():fPlay();
+  $("#fprev").onclick=()=>{const cur=FSTEPS[F.i];let t=FSTEPS.findIndex(s=>s.sc===cur.sc);if(F.i===t&&cur.sc>0)t=FSTEPS.findIndex(s=>s.sc===cur.sc-1);fJump(t)};
+  $("#fnext").onclick=()=>{const cur=FSTEPS[F.i];const t=FSTEPS.findIndex(s=>s.sc===cur.sc+1);if(t>=0)fJump(t);else fEnd()};
+  $("#fton").onclick=()=>{F.ton=!F.ton;$("#fton").innerHTML=F.ton?I.ton:I.stumm;$("#fton").setAttribute("aria-label",F.ton?"Ton aus":"Ton an");if(F.play)fRun(F.i)};
+  fShow(0);
+  $("#fst").insertAdjacentHTML("beforeend",`<div class="fstart" id="fstart">${metti()}<b class="fmid">Bereit für die Reise?</b><button class="go" id="fgo">${I.play}Film starten</button><span class="small">mit Ton, etwa 3 Minuten</span></div>`);
+  $("#fgo").onclick=()=>{$("#fstart").remove();fPlay()};
+  scrollTo(0,0)}
+function fShow(i){const st=FSTEPS[i];const box=$("#fst");if(!box)return;
+  if(F.shown!==st.sc){box.innerHTML=SCENES[st.sc].h;F.shown=st.sc}
+  box.querySelectorAll("[data-k]").forEach(e=>{const k=+e.dataset.k,o=e.dataset.o!=null?+e.dataset.o:99;e.hidden=!(k<=st.k&&st.k<o)});
+  $("#fcap").textContent=st.t;
+  $("#fdots").innerHTML=SCENES.map((_,k)=>`<i class="${k<st.sc?"on":k===st.sc?"now":""}"></i>`).join("")}
+function fRun(i){F.i=i;fShow(i);speak(FSTEPS[i].t,()=>{if(!F.play||F.i!==i)return;setTimeout(()=>{if(!F.play||F.i!==i)return;if(i+1<FSTEPS.length)fRun(i+1);else fEnd()},450)})}
+function fPlay(){F.play=true;$("#fpp").innerHTML=I.pause;$("#fpp").setAttribute("aria-label","Pause");const s=$("#fstart");if(s)s.remove();fRun(F.i)}
+function fPause(){F.play=false;hush();$("#fpp").innerHTML=I.play;$("#fpp").setAttribute("aria-label","Abspielen")}
+function fJump(t){const s=$("#fstart");if(s)s.remove();hush();if(F.play)fRun(t);else{F.i=t;fShow(t)}}
+function fEnd(){fPause();const first=!S.film;S.film=true;save();if(first)beep([523.25,659.25,783.99],.16);
+  $("#fend").innerHTML=`<section class="panel"><h3>Film geschafft! ✓</h3><p class="small">Du kannst ihn jederzeit wieder ansehen.</p>
+    <button class="go" id="fw">Weiter: ${CH[1].t}</button><button class="ghost" id="fa">Nochmal von vorn</button></section>`;
+  $("#fw").onclick=()=>openCh(CH[1].id);$("#fa").onclick=()=>{$("#fend").innerHTML="";F.shown=-1;fJump(0);fPlay()};
+  $("#fend").scrollIntoView({behavior:"smooth",block:"end"})}
+
+/* Lernwelt: direkt ins Kapitel (laenge.html#runter …), Anker stehen in hefte.js */
+function kapitelSprung(){const id=location.hash.slice(1);if(id!=="labor"&&!chOf(id))return false;openCh(id);return true}
+// Kam Nea über ein Kapitel der Lernwelt, führt „Alle Kapitel“ zurück zur Heft-Seite
+window.lwStart?lwStart('home',kapitelSprung):(kapitelSprung()||home());
+</script>
+<script>/* Lernwelt: Kapitel-Fortschritt für die Startseite (siehe sync.js) */
+if(window.LW&&LW.kapitel){
+LW.kapitel(function(){
+  return CH.map(function(c){return {t:c.t,p:stars(c)/3}});
+});
+}</script>
+</body></html>
