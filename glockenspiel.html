@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="/api/config"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="/sync.js"></script><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Lernwelt"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1ea">
+<title>Glockenspiel · Neas Lernwelt</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f4f1ea; overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    font-family: -apple-system, system-ui, "Segoe UI", sans-serif; }
+  /* oben Platz für die Knöpfe, damit sie keine Stäbe verdecken */
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+    padding: calc(58px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); }
+  svg { touch-action: none; display: block; }
+  .bar { transition: transform 60ms ease-out; transform-box: fill-box; transform-origin: center; }
+  .bar.hit { transform: scale(0.96); }
+  .white rect.body { fill: #fff; stroke: #222; stroke-width: 2; }
+  .black rect.body { fill: #141414; stroke: #000; stroke-width: 2; }
+  .white.hit rect.body { fill: #ffe9a8; }
+  .black.hit rect.body { fill: #4a4a4a; }
+  .rivet { fill: #b8b8b8; stroke: #707070; stroke-width: 1.5; }
+  .lbl { font-weight: 700; font-size: 28px; text-anchor: middle; dominant-baseline: middle;
+    pointer-events: none; display: none; }
+  .white .lbl { fill: #555; } .black .lbl { fill: #ddd; }
+  body.names .lbl { display: block; }
+  #ui { position: fixed; z-index: 2; right: calc(10px + env(safe-area-inset-right));
+    top: calc(10px + env(safe-area-inset-top)); display: flex; gap: 8px; }
+  #ui button, #back { font: inherit; font-size: 15px; font-weight: 600; padding: 9px 14px; border-radius: 20px;
+    border: 1px solid #bbb; background: #fff; color: #333; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  #ui button[aria-pressed="true"] { background: #7C3AED; border-color: #7C3AED; color: #fff; }
+  #back { position: fixed; z-index: 2; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); }
+  #back svg { width: 16px; height: 16px; }
+  #hint { position: fixed; z-index: 3; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(244,241,234,.92); font-size: 20px; color: #333; text-align: center; padding: 24px; }
+</style>
+</head>
+<body>
+<a id="back" href="index.html#heft-glockenspiel" aria-label="Zurück zur Lernwelt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Lernwelt</a>
+<div id="ui"><button id="nameBtn" aria-pressed="false">Notennamen</button></div>
+<div id="stage"><svg id="svg"></svg></div>
+<div id="hint">Tippen zum Starten 🎵<br><small style="font-size:14px;color:#777">Am iPhone den Stummschalter ausschalten, am iPad den Ton lauter machen</small></div>
+<script>
+(() => {
+  // Geometry (same proportions as the print version, units = photo px)
+  const K = -0.028771262452335324, C = 6.102125648756425;
+  const len = s => Math.exp(C + K * s);
+  const WW = 76, BW = 71, PITCH = 90.2, GAP = 16, PAD = 14;
+  const whites = [[0,"G"],[2,"A"],[4,"H"],[5,"C"],[7,"D"],[9,"E"],[10,"F"],[12,"G"],[14,"A"],[16,"H"],[17,"C"],[19,"D"],[21,"E"],[22,"F"],[24,"G"]];
+  const blacks = [[1,"Gis",0.5],[3,"Ais",1.5],[6,"Cis",3.5],[8,"Dis",4.5],[11,"Fis",6.5],[13,"Gis",7.5],[15,"Ais",8.5],[18,"Cis",10.5],[20,"Dis",11.5],[23,"Fis",13.5]];
+  const maxB = len(1), maxW = len(0);
+  const W = 14 * PITCH + WW + 2 * PAD, H = maxB + GAP + maxW + 2 * PAD;
+  const lineY = PAD + maxB, whiteTop = lineY + GAP;
+
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("svg");
+  const g = document.createElementNS(NS, "g");
+  svg.appendChild(g);
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+  function makeBar(cls, cx, y, w, h, semi, name) {
+    const b = el("g", { class: "bar " + cls, "data-semi": semi }, g);
+    el("rect", { class: "body", x: cx - w/2, y, width: w, height: h, rx: 6 }, b);
+    for (const f of [0.224, 0.776]) el("circle", { class: "rivet", cx, cy: y + f*h, r: 7.5 }, b);
+    const t = el("text", { class: "lbl", x: cx, y: y + h/2 }, b); t.textContent = name;
+    return b;
+  }
+  whites.forEach(([s, n], i) => makeBar("white", PAD + WW/2 + i*PITCH, whiteTop, WW, len(s), s, n));
+  blacks.forEach(([s, n, p]) => { const h = len(s); makeBar("black", PAD + WW/2 + p*PITCH, lineY - h, BW, h, s, n); });
+
+  // Layout: landscape as-is; portrait rotated 90° so the bars use the full screen height
+  function layout() {
+    const st = document.getElementById("stage"), cs = getComputedStyle(st);
+    const vw = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const vh = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), portrait = vh > vw;
+    const bw = portrait ? H : W, bh = portrait ? W : H;
+    const sc = Math.min(vw / bw, vh / bh);
+    svg.setAttribute("width", bw * sc); svg.setAttribute("height", bh * sc);
+    svg.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+    // portrait: rotate so low notes are at the top, bars point left
+    g.setAttribute("transform", portrait ? `translate(${H} 0) rotate(90)` : "");
+    for (const t of g.querySelectorAll(".lbl"))
+      t.setAttribute("transform", portrait ? `rotate(-90 ${t.getAttribute("x")} ${t.getAttribute("y")})` : "");
+  }
+  addEventListener("resize", layout); layout();
+
+  // Audio: glockenspiel-like synthesis (lowest bar = G5, sounding two octaves above notation)
+  let ctx, master;
+  function initAudio() {
+    if (ctx) { if (ctx.state !== "running") ctx.resume(); return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createDynamicsCompressor();
+    master.threshold.value = -12; master.ratio.value = 4;
+    const out = ctx.createGain(); out.gain.value = 0.9;
+    master.connect(out); out.connect(ctx.destination);
+  }
+  const PARTIALS = [[1, 1, 2.2], [2.76, 0.32, 0.5], [5.40, 0.14, 0.2], [8.93, 0.06, 0.1]];
+  function play(semi, vel = 1) {
+    if (!ctx) return;
+    const f0 = 783.99 * Math.pow(2, semi / 12), t = ctx.currentTime;
+    for (const [ratio, amp, dec] of PARTIALS) {
+      const f = f0 * ratio; if (f > 18000) continue;
+      const o = ctx.createOscillator(), gn = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.exponentialRampToValueAtTime(0.28 * amp * vel, t + 0.003);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(gn); gn.connect(master); o.start(t); o.stop(t + dec + 0.05);
+    }
+    // short metallic strike noise
+    const n = ctx.createBufferSource(), buf = ctx.createBuffer(1, ctx.sampleRate * 0.03, ctx.sampleRate);
+    const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * (1 - i/d.length);
+    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 3000;
+    const ng = ctx.createGain(); ng.gain.value = 0.06 * vel;
+    n.buffer = buf; n.connect(hp); hp.connect(ng); ng.connect(master); n.start(t);
+  }
+
+  // Touch handling: multi-touch + sliding across bars (glissando)
+  const lastBar = new Map();
+  function barAt(x, y) { const e = document.elementFromPoint(x, y); return e && e.closest ? e.closest(".bar") : null; }
+  function strike(b) {
+    play(+b.dataset.semi);
+    b.classList.remove("hit"); void b.getBBox(); b.classList.add("hit");
+    clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("hit"), 140);
+  }
+  svg.addEventListener("pointerdown", e => {
+    e.preventDefault(); initAudio();
+    const b = barAt(e.clientX, e.clientY); lastBar.set(e.pointerId, b);
+    if (b) strike(b);
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!lastBar.has(e.pointerId)) return;
+    const b = barAt(e.clientX, e.clientY);
+    if (b && b !== lastBar.get(e.pointerId)) strike(b);
+    lastBar.set(e.pointerId, b);
+  });
+  const end = e => lastBar.delete(e.pointerId);
+  svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+  svg.addEventListener("pointerleave", end);
+  document.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+  document.addEventListener("gesturestart", e => e.preventDefault());
+
+  const hint = document.getElementById("hint");
+  hint.addEventListener("pointerdown", e => { e.preventDefault(); initAudio(); play(12, 0.6); hint.remove(); });
+
+  // Notennamen an/aus merken (Schlüssel glockenspiel-v1, wird mit der Lernwelt synchronisiert)
+  const KEY = "glockenspiel-v1", nameBtn = document.getElementById("nameBtn");
+  let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+  const setNames = on => { document.body.classList.toggle("names", on); nameBtn.setAttribute("aria-pressed", on); };
+  setNames(!!st.namen);
+  nameBtn.addEventListener("click", () => { st.namen = !document.body.classList.contains("names");
+    setNames(st.namen); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} });
+})();
+</script>
+</body>
+</html>
