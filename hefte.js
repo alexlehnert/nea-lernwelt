@@ -19,6 +19,7 @@
  *   entdecken  optional {a, t, s}: Kachel „Entdecken“ auf der Heft-Seite (Anker a in der App, Titel, eine Zeile), ohne Sterne
  *   test   optional {a, kap, s}: Kachel „Großer Test“ (Anker a; kap = Name, unter dem die App den Test meldet; zählt nicht als Kapitel)
  *   von    optional: Heft war früher Teil von Heft <von>; dessen Kapitel-Fortschritt wird einmal (per Kapitelname) übernommen
+ *   frei   optional {t, s}: große Kachel „frei spielen/üben“ oben auf der Heft-Seite; ein Heft ganz ohne kapitel ist ein reines Übungs-Heft
  *   fragen optional true: Heft-Seite zeigt „Fragen pro Runde“ (Normal/10/15/20); die App liest die Wahl mit lwFragen(n)
  */
 // Klassenstufen. Jedes Kind sieht nur die Hefte seiner Stufe (einstellbar im Eltern-Bereich).
@@ -139,6 +140,9 @@ window.LW_HEFTE = [
     anker: ['baum', 'rechnen', 'pausen', 'hoeren', 'takt', 'klatschen'],
     entdecken: { a: 'baukasten', t: 'Rhythmus-Baukasten', s: 'Eigene Rhythmen bauen und abspielen' },
     test: { a: 'mix', kap: 'Großer Mix', s: 'Alle Notenlängen gemischt' } },
+  { id: 'glockenspiel', fach: 'musik', thema: 'Instrumente', name: 'Glockenspiel',
+    info: 'Ein Glockenspiel zum Üben auf dem ganzen Bildschirm, am besten auf dem iPad', key: 'glockenspiel-v1',
+    frei: { t: 'Glockenspiel spielen', s: 'Mit mehreren Fingern spielen und über die Stäbe wischen, Notennamen ein- und ausblenden' } },
   { id: 'gewalt', abzeichen: 'Streitschlichterin', fach: 'ethik', thema: 'Gewalt', name: 'Gemeinsam stark',
     info: 'Gewalt erkennen, fair streiten, Hilfe holen: mit Geschichten und Rollenspielen zum Anhören', key: 'ethik-gewalt-v1',
     kapitel: ['Was ist Gewalt?', 'Streit ist nicht gleich Gewalt', 'Mobbing und Cybermobbing', 'Ursachen und Gefühle', 'Gewaltfrei Streit lösen', 'Zivilcourage und Hilfe holen', 'Regeln für das Miteinander'],

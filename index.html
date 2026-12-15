@@ -667,8 +667,8 @@ const V={
       </section>
       ${last?`<section class="sec"><h2 class="sh">Weitermachen</h2>
         <a class="resume ${f.cls}" href="${ls.cur!=null?kapLink(last,ls.cur):fertigLink(last)}" data-heft="${last.id}"><span class="eyebrow">${esc(f.name)} · ${esc(last.name)}</span>
-          <b>${ls.cur!=null?esc(ls.k[ls.cur].t):'Alles geschafft!'}</b><p>${ls.cur!=null?`Kapitel ${kapZahl(last,ls.cur)} von ${kapGesamt(last)||ls.n}`:esc(last.info)}</p>
-          <span class="go"><span class="bar"><i style="width:${Math.round(100*ls.done/Math.max(1,ls.n))}%"></i></span><span>${I.play}Weiter</span></span></a></section>`:''}
+          <b>${ls.cur!=null?esc(ls.k[ls.cur].t):ls.n?'Alles geschafft!':esc(last.frei?last.frei.t:last.name)}</b><p>${ls.cur!=null?`Kapitel ${kapZahl(last,ls.cur)} von ${kapGesamt(last)||ls.n}`:esc(last.info)}</p>
+          <span class="go">${ls.n?`<span class="bar"><i style="width:${Math.round(100*ls.done/Math.max(1,ls.n))}%"></i></span>`:'<span></span>'}<span>${I.play}Weiter</span></span></a></section>`:''}
       <section class="sec"><div class="sec-h"><h2 class="sh">Deine Fächer</h2><a href="#faecher">Alle</a></div>
         <div class="subjects">${faecherMit().map(subjCard).join('')}</div></section>
       </div>`;
@@ -704,7 +704,7 @@ const V={
       ${hs.length&&!show.length?'<p class="muted" style="margin:0">Kein Heft passt dazu.</p>':''}
       ${themen.map(t=>`<section class="sec"><h2 class="rule">${esc(t)}</h2><div class="hefte">
         ${show.filter(h=>h.thema===t).map(h=>`<a class="heft ${started(h)?'on':''}" href="#heft-${h.id}"><span class="top"><b>${esc(h.name)}</b><span class="pill ${started(h)?'on':'new'}">${h.bald?'Kommt bald':started(h)?'Angefangen':'Neu'}</span></span>
-          <p>${esc(h.info)}</p>${(()=>{const t=stand(h);return started(h)?`<span class="meta"><span class="bar"><i style="width:${Math.round(100*t.done/Math.max(1,t.n))}%"></i></span><b>${t.done} / ${t.n} Kapitel</b></span>`:h.bald?'':`<span class="meta">${plural(t.n,'Kapitel','Kapitel')}</span>`})()}</a>`).join('')}</div></section>`).join('')}
+          <p>${esc(h.info)}</p>${(()=>{const t=stand(h);return !t.n&&h.frei?`<span class="meta">Frei üben</span>`:started(h)?`<span class="meta"><span class="bar"><i style="width:${Math.round(100*t.done/Math.max(1,t.n))}%"></i></span><b>${t.done} / ${t.n} Kapitel</b></span>`:h.bald?'':`<span class="meta">${plural(t.n,'Kapitel','Kapitel')}</span>`})()}</a>`).join('')}</div></section>`).join('')}
       ${refs.length?`<section class="sec"><h2 class="rule">Zum Nachschlagen</h2><div class="refs">${refs.map(refCard).join('')}</div></section>`:''}
       </div>`;
   },
@@ -716,9 +716,9 @@ const V={
       <div class="pad ${f.cls}"><section class="panel"><div class="sec-h"><h2 class="sh">Kommt bald!</h2>${sagBtn(h.name+'. '+h.info)}</div><p class="muted" style="margin:0">${esc(h.info)} Sobald das Heft fertig ist, kannst du hier loslegen.</p></section></div>`;
     return `<header class="head ${f.cls}"><div class="toprow" style="justify-content:flex-start">${backBtn('#fach-'+f.id,'Zurück zu '+f.name)}<span class="eyebrow">${esc(f.name)} · ${esc(h.thema)}</span></div>
         <h1 style="margin-top:14px;font-size:1.9rem;line-height:1.05">${esc(h.name)}</h1><p class="sub">${esc(h.info)}</p>${sagBtn(h.name+'. '+h.info+(t.cur!=null&&k[t.cur]?'. Als Nächstes: '+k[t.cur].t:''))}
-        <div class="hbar"><span class="bar"><i style="width:${Math.round(100*t.done/Math.max(1,t.n))}%"></i></span><span>${t.done} von ${plural(t.n,'Kapitel','Kapiteln')}</span></div></header>
+        ${t.n?`<div class="hbar"><span class="bar"><i style="width:${Math.round(100*t.done/Math.max(1,t.n))}%"></i></span><span>${t.done} von ${plural(t.n,'Kapitel','Kapiteln')}</span></div>`:''}</header>
       <div class="pad ${f.cls}">
-        ${h.frei?`<a class="frei" href="${heftLink(h)}" data-heft="${h.id}"><span class="ic">${I.box}</span><span><b>${esc(h.frei.t)}</b><small>${esc(h.frei.s)}</small></span>${I.arrow}</a><h2 class="rule" style="margin:4px 0 0">Kapitel der Reihe nach</h2>`:''}
+        ${h.frei?`<a class="frei" href="${heftLink(h)}" data-heft="${h.id}"><span class="ic">${I.box}</span><span><b>${esc(h.frei.t)}</b><small>${esc(h.frei.s)}</small></span>${I.arrow}</a>${t.n?'<h2 class="rule" style="margin:4px 0 0">Kapitel der Reihe nach</h2>':''}`:''}
         ${h.entdecken||h.test?`<div class="modi">
           ${h.entdecken?`<a class="modus" href="${h.id}.html#${h.entdecken.a}" data-heft="${h.id}"><span class="ic">${I.lupe}</span><b>Entdecken</b><small>${esc(h.entdecken.t)}</small></a>`:''}
           ${h.test?`<a class="modus" href="${h.id}.html#${h.test.a}" data-heft="${h.id}"><span class="ic">${I.test}</span><b>Großer Test</b><small>${esc(h.test.s)}</small>${testP(h)>0?sterneHtml(testP(h)):''}</a>`:''}
@@ -732,7 +732,7 @@ const V={
           return `<button class="goal" type="button" data-abz="heft-${h.id}"><span class="dot ${got?'bi '+f2.cls:''}">${got?I[f2.cls]:I.trophy}</span><span><b>Abzeichen</b><span class="small muted">„${esc(h.abzeichen)}“ ${got?'gehört dir!':'wartet'}</span></span></button>`})():''}
         </section>
         ${h.fragen?fragenHtml(h):''}
-        <div class="cta"><a class="btn br" href="${t.cur!=null?kapLink(h,t.cur):fertigLink(h)}" data-heft="${h.id}">${!started(h)?"Los geht's":t.cur!=null?`Weiter mit Kapitel ${kapZahl(h,t.cur)}`:h.test?'Zum Großen Test':'Nochmal von vorn'} ${I.arrow}</a></div>
+        <div class="cta"><a class="btn br" href="${t.cur!=null?kapLink(h,t.cur):fertigLink(h)}" data-heft="${h.id}">${!started(h)?"Los geht's":t.cur!=null?`Weiter mit Kapitel ${kapZahl(h,t.cur)}`:h.test?'Zum Großen Test':!t.n?'Weiter üben':'Nochmal von vorn'} ${I.arrow}</a></div>
       </div>`;
   },
   profil(){
