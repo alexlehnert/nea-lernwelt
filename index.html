@@ -4,14 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="/api/config"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/vendor/supabase-js-2.121.0.js"></script>
 <script src="/sync.js" data-hub="1"></script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Lernwelt"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#5B3FE6">
 <script src="/hefte.js"></script>
 <title>Lernwelt</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 /* Layout nach dem Mobile-Konzept: farbiger Kopf mit runder Unterkante, Karten darunter, Tab-Leiste unten.
    Breit: dieselben Seiten mit Seitenleiste links. Ebenen: Start → Fach → Heft · Merkzettel · Profil */
@@ -572,9 +570,16 @@ const AV={
 };
 const DEF={art:'figur',figur:'katze',farbe:'#8a5cf0',augen:'gross',mund:'laecheln',extra:'nichts',bg:'#f3e0ff',spitz:'',motto:'',fach:''};
 let ME=Object.assign({},DEF),USERNAME='';
+// Nur bekannte Farben und Hintergründe: die Werte landen direkt in der Avatar-Grafik (sonst wäre dort HTML möglich).
+function saubereFarben(m){
+  if(!AV.farbe.includes(m.farbe))m.farbe=DEF.farbe;
+  if(!AV.bg.includes(m.bg)&&!SHOP.some(i=>i.art==='bg'&&i.id===m.bg))m.bg=DEF.bg;
+  return m;
+}
 function loadMe(){
   ME=Object.assign({},DEF);
   try{const j=JSON.parse(get(PROFIL)||'null');if(j&&typeof j==='object')Object.assign(ME,j)}catch(e){}
+  saubereFarben(ME);
   if(!get(BILD)&&ME.art==='bild')ME.art='figur';
 }
 function saveMe(){put(PROFIL,JSON.stringify(ME))}
@@ -763,7 +768,7 @@ const V={
           <label for="pMotto" class="wide">Mein Motto<input id="pMotto" maxlength="40" value="${esc(ME.motto)}" placeholder="Zum Beispiel: Schritt für Schritt zum Ziel"></label>
         </div><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><button class="btn" type="submit">Speichern</button><p class="saved" id="saved" role="status"></p></div></form>
         <section class="panel"><h2 class="sh">Mein Konto</h2><p class="small muted" style="margin:0">Angemeldet als <b>${esc(USERNAME)}</b>. Das Passwort ändern Mama oder Papa.</p>
-          <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn ghost" href="#eltern">Für Eltern</a><button class="btn ghost" type="button" id="logout">Abmelden</button></div></section>
+          <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn ghost" href="#eltern">Für Eltern</a><button class="btn ghost" type="button" id="logout">Abmelden</button></div><div class="note" id="lomsg" role="status"></div></section>
       </div>`;
   },
   avatar(){
@@ -892,8 +897,18 @@ document.addEventListener('click',e=>{
   if(e.target.id==='rmBild'){put(BILD,null);route(true);return}
   const sg=e.target.closest('[data-sag]');
   if(sg){vorlesen(sg.dataset.sag);return}
-  if(e.target.id==='logout'){LW.signOut().then(()=>{location.hash='';show(null)});return}
+  if(e.target.id==='logout'){abmelden(e.target,false);return}
+  if(e.target.id==='logoutForce'){abmelden(e.target,true);return}
 });
+// Abmelden erst, wenn alles gespeichert ist. Klappt das nicht, entscheidet das Kind (oder Mama/Papa) selbst.
+function abmelden(b,force){
+  b.disabled=true;
+  LW.signOut(force).then(r=>{
+    if(!r.offen){location.replace('/index.html');return}
+    b.disabled=false;const s=$('lomsg');
+    if(s){s.innerHTML='Dein letzter Stand ist noch nicht gespeichert, weil die Verbindung fehlt. Versuch es später noch einmal. <button class="btn ghost" type="button" id="logoutForce">Trotzdem abmelden</button>';s.scrollIntoView({block:'center'})}
+  });
+}
 document.addEventListener('change',e=>{
   if(e.target.id==='rHeft'){const b=$('rGo');b.dataset.armed='';b.textContent='Zurücksetzen';return}
   if(e.target.id==='eZiel'){const x=einst();x.ziel=+e.target.value;put(EINST,JSON.stringify(x));const s=$('esaved');if(s)s.textContent='Gespeichert!';return}
@@ -928,6 +943,11 @@ $('pwShow').addEventListener('click',()=>{const i=$('lpw'),on=i.type==='password
 $('abzDlg').addEventListener('close',()=>{const d=$('abzDlg');if(KAUF){const id=KAUF;KAUF=null;if(d.returnValue==='buy')kaufen(id);return}const n=ABZ_Q.shift();if(n)setTimeout(()=>abzZeigen(n,true),150)});
 // Zurück aus einer App (Seite aus dem Zwischenspeicher): Fortschritt neu anzeigen.
 window.addEventListener('pageshow',e=>{if(e.persisted&&!$('app').hidden){route(true);abzFeiern()}});
+// Stand von einem anderen Gerät ist angekommen: neu anzeigen, außer das Kind tippt gerade oder ein Fenster ist offen.
+window.addEventListener('lw-sync',()=>{
+  if($('app').hidden||$('abzDlg').open||/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;
+  stufeSetzen();loadMe();route(true);abzFeiern();
+});
 window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#fach-')){S.filt='alle';S.q=''}route()});
 
 function show(user){
