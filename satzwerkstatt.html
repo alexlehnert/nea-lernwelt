@@ -1,0 +1,413 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><script src="/api/config"></script><script src="/vendor/supabase-js-2.121.0.js"></script><script src="/sync.js"></script><script src="/lernwelt-basis.js"></script><script src="/lernwelt-heft.js"></script><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Lernwelt"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#5B3FE6"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Satzwerkstatt</title>
+<link rel="stylesheet" href="/lernwelt-heft.css">
+<style>
+/* Satzwerkstatt: Wortarten, Satzglieder, Satzarten und Wortbau für Klasse 5
+   (Lehrplan Deutsch Gymnasium Saarland 2023, „Sprachgebrauch und Sprache untersuchen“).
+   Kernidee: Der Satz ist ein Zug. Das Prädikat ist die Lok und steht im Aussagesatz immer an zweiter Stelle,
+   die anderen Satzglieder sind Waggons, die man umhängen kann (Umstellprobe). Im Nebensatz fährt die Lok hinten.
+   Motor: lernwelt-heft.js (Lernpfad, Runden, Blitz, Chat), Grundgestaltung: lernwelt-heft.css. */
+.rS{background:#2563EB!important;border-color:#1E40AF!important;color:#fff!important}
+.rP{background:#D2452E!important;border-color:#9A2A17!important;color:#fff!important}
+.rA{background:#15803D!important;border-color:#166534!important;color:#fff!important}
+.rD{background:#7C3AED!important;border-color:#5B21B6!important;color:#fff!important}
+.rX{background:#A15C07!important;border-color:#7C4505!important;color:#fff!important}
+.bst.an{outline:4px solid var(--lw-sun);outline-offset:2px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style><!--lw-look--><link rel="stylesheet" href="/lernwelt-app.css"><link rel="stylesheet" href="/lernwelt-kit.css"><script src="/lernwelt-app.js"></script><link rel="stylesheet" href="/fonts/fonts.css"><style id="lw-look">
+/* @kit */
+/* Satzwerkstatt: baut auf lernwelt-heft.css auf, hier nur die Fach-Farbe. */
+:root:root:root{--lw-c:var(--lw-de); --lw-cd:var(--lw-de-d); --lw-cs:var(--lw-de-s)}
+.go{width:auto}
+.go:disabled{opacity:.5}
+</style><!--/lw-look-->
+<script src="/lernwelt-chat.js"></script></head><body><nav id="lw-bar" class="lw-bar lw-de" aria-label="Lernwelt"><a class="lw-back" href="index.html#heft-satzwerkstatt" aria-label="Zurück zum Heft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><span class="lw-t"><span class="lw-eyebrow">Deutsch</span><span class="lw-name">Satzwerkstatt</span></span></nav>
+<main class="wrap" id="app"></main>
+<script>
+"use strict";
+const KEY="satzwerkstatt-v1";
+const DEF={best:{},chat:{},blitzRek:0};
+let S=load();
+
+/* Loki, die Lok: begleitet Nea durchs Heft */
+const loki=()=>`<svg class="fig" viewBox="0 0 120 100" aria-hidden="true">
+  <path d="M30 24V10h16v14z" fill="#115E59"/><circle cx="50" cy="8" r="6" fill="#B9C7D6"/><circle cx="62" cy="5" r="4" fill="#D5DFE9"/>
+  <rect x="14" y="24" width="64" height="44" rx="16" fill="#169489" stroke="#115E59" stroke-width="3"/>
+  <path d="M72 14h34v54H72z" fill="#0F766E" stroke="#115E59" stroke-width="3" stroke-linejoin="round"/><rect x="80" y="22" width="19" height="17" rx="4" fill="#FFF3C4"/>
+  <path d="M10 66h100v10H10z" fill="#FFC93C" stroke="#D99A00" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="32" cy="82" r="11" fill="#1E1B3A"/><circle cx="32" cy="82" r="4" fill="#FFC93C"/><circle cx="62" cy="82" r="11" fill="#1E1B3A"/><circle cx="62" cy="82" r="4" fill="#FFC93C"/><circle cx="92" cy="82" r="11" fill="#1E1B3A"/><circle cx="92" cy="82" r="4" fill="#FFC93C"/>
+  <ellipse cx="33" cy="42" rx="5" ry="6.5" fill="#fff"/><ellipse cx="55" cy="42" rx="5" ry="6.5" fill="#fff"/><circle cx="32" cy="43" r="2.8" fill="#1E1B3A"/><circle cx="54" cy="43" r="2.8" fill="#1E1B3A"/>
+  <path d="M35 55c4 5 14 5 18 0" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
+
+/* ================= Sätze mit Satzgliedern ================= */
+/* g: [Text, Rolle]; Rollen: S Subjekt, P Prädikat, A Akkusativobjekt, D Dativobjekt, Z Zeit, O Ort, W Art und Weise, G Grund.
+   p2: zweiter Teil des Prädikats am Satzende · sg: Einzahl-Form für die Wer-Frage · weg: das Adverbiale lässt sich ohne Weiteres weglassen
+   fz/fo: Fragewort für Zeit/Ort, wenn nicht Wann/Wo */
+const SAETZE=[
+  {g:[["Nea","S"],["füttert","P"],["jeden Morgen","Z"],["den Kater","A"]],weg:1},
+  {g:[["der Hausmeister","S"],["öffnet","P"],["um sieben Uhr","Z"],["das Schultor","A"]],weg:1},
+  {g:[["Oma","S"],["schenkt","P"],["ihrem Enkel","D"],["ein Fahrrad","A"]]},
+  {g:[["die Kinder","S"],["spielen","P"],["nach der Schule","Z"],["im Park","O"]],sg:"spielt"},
+  {g:[["der Lehrer","S"],["hilft","P"],["der neuen Schülerin","D"],["geduldig","W"]]},
+  {g:[["mein Bruder","S"],["liest","P"],["abends","Z"],["einen Krimi","A"]]},
+  {g:[["die Klasse","S"],["bleibt","P"],["wegen des Regens","G"],["im Schulhaus","O"]]},
+  {g:[["der Hund","S"],["vergräbt","P"],["im Garten","O"],["seinen Knochen","A"]],weg:1},
+  {g:[["Papa","S"],["kocht","P"],["am Sonntag","Z"],["eine große Suppe","A"]]},
+  {g:[["die Trainerin","S"],["zeigt","P"],["den Mädchen","D"],["einen neuen Trick","A"]]},
+  {g:[["der Zug","S"],["erreicht","P"],["am Abend","Z"],["den Bahnhof","A"]],weg:1},
+  {g:[["das Eichhörnchen","S"],["versteckt","P"],["im Herbst","Z"],["viele Nüsse","A"]],weg:1},
+  {g:[["Tom","S"],["schreibt","P"],["seiner Tante","D"],["eine Postkarte","A"]]},
+  {g:[["die Feuerwehr","S"],["löscht","P"],["mutig","W"],["den Brand","A"]],weg:1},
+  {g:[["der Bäcker","S"],["backt","P"],["in der Nacht","Z"],["frische Brötchen","A"]]},
+  {g:[["die Schildkröte","S"],["kriecht","P"],["langsam","W"],["zum Teich","O"]],fo:"Wohin"},
+  {g:[["ein Fremder","S"],["dankt","P"],["der Polizistin","D"],["höflich","W"]]},
+  {g:[["unsere Nachbarin","S"],["gießt","P"],["vorsichtig","W"],["die Rosen","A"]],weg:1},
+  {g:[["das Mädchen","S"],["hüpft","P"],["vor Freude","G"],["in die Luft","O"]],fo:"Wohin"},
+  {g:[["das rote Buch","S"],["gehört","P"],["meiner Schwester","D"]],fp:"Was wird über das rote Buch gesagt?"},
+  {g:[["die Gäste","S"],["loben","P"],["den Koch","A"]],sg:"lobt"},
+  {g:[["Ben","S"],["hat","P"],["gestern","Z"],["sein Heft","A"]],p2:"vergessen"},
+  {g:[["Mama","S"],["holt","P"],["um drei Uhr","Z"],["meinen Bruder","A"]],p2:"ab"},
+  {g:[["wir","S"],["werden","P"],["morgen","Z"],["die Großeltern","A"]],p2:"besuchen",sg:"wird"},
+  {g:[["der Clown","S"],["hat","P"],["den Kindern","D"],["Luftballons","A"]],p2:"geschenkt"},
+  {g:[["Lena","S"],["antwortet","P"],["ihrer Freundin","D"],["sofort","Z"]]},
+  {g:[["der Kater","S"],["schläft","P"],["friedlich","W"],["auf dem Sofa","O"]]},
+  {g:[["die Schule","S"],["schließt","P"],["wegen der Hitze","G"],["um elf Uhr","Z"]]}
+];
+const ROLLE={S:"Subjekt",P:"Prädikat",A:"Akkusativobjekt",D:"Dativobjekt",Z:"Adverbiale der Zeit",O:"Adverbiale des Ortes",W:"Adverbiale der Art und Weise",G:"Adverbiale des Grundes"};
+const FARBE={S:"rS",P:"rP",A:"rA",D:"rD",Z:"rX",O:"rX",W:"rX",G:"rX"};
+const fragewort=(s,r)=>({S:"Wer oder was",A:"Wen oder was",D:"Wem",Z:s.fz||"Wann",O:s.fo||"Wo",W:"Wie",G:"Warum"})[r];
+const idx=(s,r)=>s.g.findIndex(x=>x[1]===r);
+const satzAus=(s,ord,end)=>gross(ord.map(i=>s.g[i][0]).join(" "))+(s.p2?" "+s.p2:"")+(end||".");
+const satzT=s=>satzAus(s,s.g.map((_,i)=>i));
+/* Satz mit unterstrichenem Satzglied i (P unterstreicht auch p2) */
+const satzU=(s,i)=>s.g.map((x,k)=>{const t=k?x[0]:gross(x[0]);return k===i?`<u>${t}</u>`:t}).join(" ")+(s.p2?" "+(s.g[i]&&s.g[i][1]==="P"?`<u>${s.p2}</u>`:s.p2):"")+".";
+/* Frage nach Satzglied i, z. B. „Wem schenkt Oma ein Fahrrad?“ */
+function frage(s,i){const r=s.g[i][1];if(r==="P")return s.fp||`Was ${s.sg?"tun":"tut"} ${s.g[0][0]}?`;const p=idx(s,"P"),rest=s.g.map((_,k)=>k).filter(k=>k!==i&&k!==p&&!(r!=="S"&&k===0));
+  return [fragewort(s,r),r==="S"&&s.sg?s.sg:s.g[p][0],...(r==="S"?[]:[s.g[0][0]]),...rest.map(k=>s.g[k][0]),...(s.p2?[s.p2]:[])].join(" ")+"?"}
+/* Umstellen: Glied i nach vorn, Verb bleibt Zweiter, dann das Subjekt */
+const vorn=(s,i)=>i===0?s.g.map((_,k)=>k):[i,1,0,...s.g.map((_,k)=>k).filter(k=>k>1&&k!==i)];
+const mitRolle=(...r)=>SAETZE.filter(s=>s.g.some(x=>r.includes(x[1])));
+
+/* ================= Sätze mit Wortarten ================= */
+/* N Nomen, A Artikel, V Verb, J Adjektiv, P Personalpronomen, O Possessivpronomen, K Konjunktion, R Präposition, X nicht gefragt */
+const WA={N:"Nomen",A:"Artikel",V:"Verb",J:"Adjektiv",P:"Personalpronomen",O:"Possessivpronomen",K:"Konjunktion",R:"Präposition"};
+const WAM={N:"Nomen",A:"Artikel",V:"Verben",J:"Adjektive",P:"Personalpronomen",O:"Possessivpronomen",K:"Konjunktionen",R:"Präpositionen"};
+const WTIPP={N:"Artikelprobe: Passt der, die oder das davor?",A:"Artikel begleiten ein Nomen: der, die, das, ein, eine und ihre gebeugten Formen wie dem oder einen.",V:"Verben kannst du in die Vergangenheit setzen.",J:"Adjektive sagen, wie etwas ist. Die meisten kann man steigern.",
+  P:"Personalpronomen stehen für ein Nomen: ich, du, er, sie, es, wir, ihr, sie.",O:"Possessivpronomen sagen, wem etwas gehört: mein, dein, sein, ihr, unser, euer.",K:"Konjunktionen verbinden Wörter oder Sätze: und, aber, weil …",R:"Präpositionen sagen oft, wo oder wann: auf, in, nach, mit …"};
+const WSATZ=["Die/A kleine/J Katze/N schläft/V auf/R dem/A Sofa/N.","Mein/O Bruder/N sucht/V seinen/O roten/J Schal/N.","Wir/P gehen/V in/R den/A Zoo/N und/K sehen/V einen/A Löwen/N.",
+  "Er/P trinkt/V kalte/J Milch/N aus/R einem/A Glas/N.","Die/A Kinder/N lachen/V, weil/K der/A Clown/N stolpert/V.","Unser/O Hund/N bellt/V laut/J, aber/K er/P beißt/V nie/X.",
+  "Ich/P lege/V das/A dicke/J Buch/N unter/R den/A Tisch/N.","Das/A Mädchen/N öffnet/V die/A schwere/J Tür/N mit/R ihrem/O Schlüssel/N.","Nach/R dem/A Regen/N scheint/V die/A warme/J Sonne/N.",
+  "Sie/P malt/V ein/A buntes/J Bild/N und/K singt/V.","Dein/O Freund/N wartet/V vor/R der/A alten/J Schule/N.","Der/A mutige/J Ritter/N kämpft/V gegen/R einen/A Drachen/N.",
+  "Ihr/P spielt/V draußen/X, obwohl/K es/P regnet/V.","Eine/A Eule/N fliegt/V lautlos/J durch/R die/A dunkle/J Nacht/N.","Eure/O Lehrerin/N lobt/V die/A Klasse/N, denn/K alle/X sind/V fleißig/J.",
+  "Wir/P backen/V heute/X einen/A Kuchen/N für/R unsere/O Oma/N."
+].map(z=>z.replace(/\.$/,"").split(" ").map(w=>{const m=/^(.+)\/(.)(,?)$/.exec(w);return {w:m[1]+m[3],t:m[2]}}));
+
+/* ================= Nomen ================= */
+const NOMEN=[["Hund","der","Hunde"],["Katze","die","Katzen"],["Haus","das","Häuser"],["Baum","der","Bäume"],["Blume","die","Blumen"],["Kind","das","Kinder"],["Vogel","der","Vögel"],["Maus","die","Mäuse"],["Buch","das","Bücher"],
+  ["Apfel","der","Äpfel"],["Schwester","die","Schwestern"],["Auto","das","Autos"],["Stuhl","der","Stühle"],["Hand","die","Hände"],["Mädchen","das","Mädchen"],["Schmetterling","der","Schmetterlinge"],["Freundin","die","Freundinnen"],["Rad","das","Räder"],["Zahn","der","Zähne"],["Zeitung","die","Zeitungen"]];
+const FALSCHPL={Hund:"Hünde",Katze:"Katzes",Haus:"Hause",Baum:"Baume",Blume:"Blumes",Kind:"Kinde",Vogel:"Vogels",Maus:"Mause",Buch:"Buche",Apfel:"Apfels",Schwester:"Schwesters",Auto:"Autoe",Stuhl:"Stuhle",Hand:"Hande",Mädchen:"Mädchens",Schmetterling:"Schmetterlings",Freundin:"Freundins",Rad:"Rade",Zahn:"Zahne",Zeitung:"Zeitungs"};
+const PROBE_N=["FREUDE","FREIHEIT","ANGST","GEWITTER","GLÜCK","WOCHE","IDEE","HUNGER","MUT","GEHEIMNIS"];
+const PROBE_X=["SCHNELL","LACHT","HEUTE","MUTIG","RANNTE","UNTER","FRÖHLICH","WEIL","SCHLIEF","GESTERN","HUNGRIG","DANKBAR"];
+
+/* ================= Fälle ================= */
+const FALL=["Nominativ","Genitiv","Dativ","Akkusativ"];
+const FFR=["Wer oder was?","Wessen?","Wem?","Wen oder was?"];
+const FAELLE=[["<u>Der Hund</u> bellt laut.",0,"Wer oder was bellt laut?"],["Ich streichle <u>den Hund</u>.",3,"Wen oder was streichle ich?"],["Ich gebe <u>dem Hund</u> Wasser.",2,"Wem gebe ich Wasser?"],["Das Fell <u>des Hundes</u> ist weich.",1,"Wessen Fell ist weich?"],
+  ["<u>Die Lehrerin</u> liest vor.",0,"Wer oder was liest vor?"],["Wir danken <u>der Lehrerin</u>.",2,"Wem danken wir?"],["Die Tasche <u>der Lehrerin</u> ist schwer.",1,"Wessen Tasche ist schwer?"],["Alle mögen <u>die Lehrerin</u>.",3,"Wen oder was mögen alle?"],
+  ["<u>Das Kind</u> weint.",0,"Wer oder was weint?"],["Papa tröstet <u>das Kind</u>.",3,"Wen oder was tröstet Papa?"],["Mama hilft <u>dem Kind</u>.",2,"Wem hilft Mama?"],["Der Teddy <u>des Kindes</u> ist weg.",1,"Wessen Teddy ist weg?"],
+  ["Im Käfig sitzt <u>ein Papagei</u>.",0,"Wer oder was sitzt im Käfig?"],["Tim fotografiert <u>einen Papagei</u>.",3,"Wen oder was fotografiert Tim?"],["Das Auto gehört <u>den Nachbarn</u>.",2,"Wem gehört das Auto?"],["Das Dach <u>des Hauses</u> ist rot.",1,"Wessen Dach ist rot?"],
+  ["Gestern besuchte uns <u>mein Onkel</u>.",0,"Wer oder was besuchte uns gestern?"],["Den Schlüssel gab ich <u>meinem Onkel</u>.",2,"Wem gab ich den Schlüssel?"]];
+const EINSETZ=[["Ich helfe ___ Kind.","dem",["das","den","des"],"Wem helfe ich? Dativ: dem Kind."],["Siehst du ___ Vogel?","den",["der","dem","des"],"Wen siehst du? Akkusativ: den Vogel."],["Das Rad ___ Mädchens ist neu.","des",["das","dem","der"],"Wessen Rad? Genitiv: des Mädchens."],
+  ["Wir gratulieren ___ Oma.","der",["die","den","des"],"Wem gratulieren wir? Dativ: der Oma."],["___ Ball liegt im Gras.","Der",["Den","Dem","Des"],"Wer oder was liegt im Gras? Nominativ: der Ball."],["Er kauft ___ Pullover.","einen",["ein","einem","eines"],"Wen oder was kauft er? Akkusativ: einen Pullover."],
+  ["Das Eis schmeckt ___ Jungen.","dem",["der","des","das"],"Wem schmeckt das Eis? Dativ: dem Jungen."],["Der Deckel ___ Topfes klemmt.","des",["der","dem","den"],"Wessen Deckel? Genitiv: des Topfes."],["Sie antwortet ___ Freund.","ihrem",["ihr","ihren","ihres"],"Wem antwortet sie? Dativ: ihrem Freund."],["Wir suchen ___ Hund.","unseren",["unser","unserem","unseres"],"Wen suchen wir? Akkusativ: unseren Hund."]];
+
+/* ================= Verben ================= */
+/* Grundform, du, er/sie, Präteritum, Hilfsverb, Partizip II, Ergänzung */
+const VERB=[["laufen","läufst","läuft","lief","ist","gelaufen","nach Hause"],["singen","singst","singt","sang","hat","gesungen","ein Lied"],["schreiben","schreibst","schreibt","schrieb","hat","geschrieben","einen Brief"],["essen","isst","isst","aß","hat","gegessen","einen Apfel"],
+  ["trinken","trinkst","trinkt","trank","hat","getrunken","einen Kakao"],["fahren","fährst","fährt","fuhr","ist","gefahren","in die Stadt"],["kommen","kommst","kommt","kam","ist","gekommen","nach Hause"],["sehen","siehst","sieht","sah","hat","gesehen","einen Fuchs"],
+  ["lesen","liest","liest","las","hat","gelesen","ein Buch"],["geben","gibst","gibt","gab","hat","gegeben","dem Hund Wasser"],["nehmen","nimmst","nimmt","nahm","hat","genommen","den Bus"],["schwimmen","schwimmst","schwimmt","schwamm","ist","geschwommen","ans Ufer"],
+  ["springen","springst","springt","sprang","ist","gesprungen","ins Wasser"],["fliegen","fliegst","fliegt","flog","ist","geflogen","nach Rom"],["helfen","hilfst","hilft","half","hat","geholfen","der Oma"],["finden","findest","findet","fand","hat","gefunden","eine Münze"],
+  ["sprechen","sprichst","spricht","sprach","hat","gesprochen","mit Lena"],["werfen","wirfst","wirft","warf","hat","geworfen","den Ball"],["tragen","trägst","trägt","trug","hat","getragen","den Koffer"],["bringen","bringst","bringt","brachte","hat","gebracht","einen Kuchen"],
+  ["denken","denkst","denkt","dachte","hat","gedacht","an die Ferien"],["schlafen","schläfst","schläft","schlief","hat","geschlafen","im Zelt"],["malen","malst","malt","malte","hat","gemalt","ein Bild"],["kochen","kochst","kocht","kochte","hat","gekocht","eine Suppe"],["wandern","wanderst","wandert","wanderte","ist","gewandert","auf den Berg"]];
+const ZEIT=["Präsens","Präteritum","Perfekt","Plusquamperfekt","Futur"];
+const ZERKL=["Präsens (Gegenwart): es passiert jetzt oder immer wieder.","Präteritum (Vergangenheit): so erzählst du schriftlich.","Perfekt: haben oder sein im Präsens + Partizip II. So erzählst du mündlich.","Plusquamperfekt: hatte oder war + Partizip II. Das war noch vorher.","Futur: werden + Grundform. Das kommt noch."];
+const imTempus=(v,z,wer)=>{const o=v[6];return wer+" "+[`${v[2]} ${o}`,`${v[3]} ${o}`,`${v[4]} ${o} ${v[5]}`,`${v[4]==="hat"?"hatte":"war"} ${o} ${v[5]}`,`wird ${o} ${v[0]}`][z]+"."};
+const PERSF=[["Ben will heute schwimmen",1],["Wir haben laut gelacht",1],["Lea kann gut singen",1],["Der Zug ist schon gefahren",2],["Morgen werden wir wandern",1],["Ihr dürft hier spielen",1],["Hast du gut geschlafen?",0],["Du musst jetzt gehen",1],["Oma hatte Kuchen gebacken",1],["Das Kind ist ins Bett gegangen",2],["Am Abend soll es regnen",2],["Darf ich mitspielen?",0]];
+
+/* ================= Adjektive ================= */
+const ADJ=[["schnell","schneller","am schnellsten"],["groß","größer","am größten"],["gut","besser","am besten"],["viel","mehr","am meisten"],["hoch","höher","am höchsten"],["nah","näher","am nächsten"],["alt","älter","am ältesten"],["jung","jünger","am jüngsten"],["kalt","kälter","am kältesten"],
+  ["warm","wärmer","am wärmsten"],["stark","stärker","am stärksten"],["klug","klüger","am klügsten"],["kurz","kürzer","am kürzesten"],["lang","länger","am längsten"],["dunkel","dunkler","am dunkelsten"],["teuer","teurer","am teuersten"],["heiß","heißer","am heißesten"],["leicht","leichter","am leichtesten"]];
+const NOSTEIG=["tot","dreieckig","schriftlich","täglich","viereckig"];
+const ALSWIE=[["Nea ist größer ___ Rubie.","als"],["Der Berg ist so hoch ___ eine Kirche.","wie"],["Ein Gepard rennt schneller ___ ein Hund.","als"],["Mein Rucksack ist genauso schwer ___ deiner.","wie"],["Im Juli ist es wärmer ___ im März.","als"],["Er singt so laut ___ ein Löwe.","wie"],["Tee mag ich lieber ___ Kakao.","als"],["Sie ist doppelt so alt ___ ihr Bruder.","wie"]];
+
+/* ================= Pronomen ================= */
+const PERS=[["Die Katze schläft. ___ träumt.","Sie",["Er","Es","Ihr"],"die Katze → sie"],["Der Junge rennt. ___ ist spät dran.","Er",["Sie","Es","Wir"],"der Junge → er"],["Das Mädchen lacht. ___ freut sich.","Es",["Er","Ihr","Wir"],"das Mädchen → es"],["Tim und ich spielen. ___ haben Spaß.","Wir",["Sie","Ihr","Er"],"Tim und ich → wir"],
+  ["Du und Lea, ___ seid ein gutes Team.","ihr",["wir","sie","es"],"du und Lea → ihr"],["Ich rufe Oma an. Ich rufe ___ an.","sie",["ihr","ihn","es"],"Wen rufe ich an? Oma → sie (Akkusativ)"],["Ich helfe Papa. Ich helfe ___.","ihm",["ihn","er","sein"],"Wem helfe ich? Papa → ihm (Dativ)"],["Wo ist der Ball? Siehst du ___?","ihn",["er","ihm","es"],"Wen oder was siehst du? der Ball → ihn (Akkusativ)"],["Mia hat Geburtstag. Ich gratuliere ___.","ihr",["sie","ihm","es"],"Wem gratuliere ich? Mia → ihr (Dativ)"]];
+const POSS=[["Ben sucht ___ Heft.","sein",["ihr","unser","dein"],"Es gehört Ben (er) → sein"],["Lea putzt ___ Fahrrad.","ihr",["sein","euer","dein"],"Es gehört Lea (sie) → ihr"],["Ich räume ___ Zimmer auf.","mein",["dein","sein","euer"],"Es gehört mir (ich) → mein"],["Wir lieben ___ Hund.","unseren",["euren","seinen","deinen"],"Er gehört uns (wir) → unseren"],["Habt ihr ___ Jacken dabei?","eure",["unsere","meine","seine"],"Sie gehören euch (ihr) → eure"],["Du vergisst ständig ___ Schlüssel.","deinen",["meinen","euren","ihren"],"Er gehört dir (du) → deinen"],["Die Kinder zeigen ___ Bilder.","ihre",["seine","eure","deine"],"Sie gehören den Kindern (sie) → ihre"]];
+const PERPOS=[["Kommt <u>ihr</u> heute mit?",0],["Mia ruft <u>ihren</u> Hund.",1],["<u>Unser</u> Garten ist groß.",1],["Gestern haben <u>wir</u> gewonnen.",0],["Ich schenke <u>ihm</u> ein Buch.",0],["Wo ist <u>mein</u> Stift?",1],["Kannst du <u>mich</u> hören?",0],["Sind das <u>eure</u> Schuhe?",1],["<u>Es</u> schläft schon.",0],["Er putzt <u>seine</u> Brille.",1]];
+
+/* ================= Konjunktionen und Präpositionen ================= */
+const KONJ=[["Ich nehme einen Schirm mit, ___ es regnet.","weil",["oder","aber","sondern"],"„Weil“ nennt den Grund. Das Verb steht am Ende."],["Er ist klein, ___ er ist sehr stark.","aber",["weil","dass","wenn"],"„Aber“ zeigt einen Gegensatz."],["Möchtest du Saft ___ Wasser?","oder",["aber","weil","denn"],"„Oder“ lässt dich wählen."],["Sie geht raus, ___ es stürmt.","obwohl",["oder","sondern","denn"],"„Obwohl“: etwas passiert trotzdem."],
+  ["Ich weiß, ___ du recht hast.","dass",["und","oder","denn"],"Nach „ich weiß“ folgt „dass“."],["Wir beeilen uns, ___ der Bus kommt gleich.","denn",["weil","dass","obwohl"],"„Denn“ verbindet zwei Hauptsätze, das Verb bleibt an zweiter Stelle. Bei „weil“ stünde es am Ende."],["Das ist kein Hund, ___ ein Wolf.","sondern",["weil","dass","wenn"],"Nach „kein“ oder „nicht“ kommt „sondern“."],["Tom ___ Lena sind Geschwister.","und",["aber","weil","dass"],"„Und“ verbindet zwei Wörter."]];
+const PRAEP=[["Die Lampe hängt ___ dem Tisch.","über",["in","durch","seit"],"Wo hängt die Lampe? Über dem Tisch."],["Wir fahren ___ dem Zug.","mit",["für","gegen","ohne"],"Womit fahren wir? Mit dem Zug."],["Der Ball rollt ___ das Bett.","unter",["seit","aus","bei"],"Wohin rollt er? Unter das Bett."],["Ich warte ___ drei Uhr auf dich.","seit",["neben","durch","unter"],"Seit wann? Seit drei Uhr."],["Das Geschenk ist ___ meine Mutter.","für",["mit","bei","aus"],"Für wen? Für meine Mutter."],["Sie läuft ___ den Wald.","durch",["aus","seit","bei"],"Wo entlang? Durch den Wald."],["Das Kind sitzt ___ seinen Eltern.","zwischen",["seit","durch","in"],"Zwischen zwei Personen."],["Er kommt gerade ___ der Schule.","aus",["durch","für","ohne"],"Woher? Aus der Schule."]];
+
+/* Sortiermaschine; in Großbuchstaben, damit die Schreibung nichts verrät */
+const SORT1=[["FREUNDSCHAFT","TISCH","GEWITTER","HUNGER","LEHRERIN","FREUDE","SCHATTEN","WOCHE"],["LACHT","RANNTE","SCHLIEF","SCHREIBT","FLOG","VERGISST","KLETTERT","SANG"],["MUTIG","FRÖHLICH","KALT","HUNGRIG","SCHÖN","SPANNEND","LEISE","DUNKEL"]];
+const SORT2=[["ich","du","wir","er"],["mein","dein","unser","euer"],["unter","neben","zwischen","mit","gegen","hinter"],["und","oder","aber","weil","obwohl","denn"]];
+
+/* ================= Satzarten, Haupt- und Nebensatz ================= */
+const SART=[["Morgen fahren wir ans Meer",0],["Wann kommt der Bus",1],["Räum bitte dein Zimmer auf",2],["Hast du meinen Schlüssel gesehen",1],["Lauf nicht so schnell",2],["Der Igel hält Winterschlaf",0],["Warum lacht ihr",1],["Gib mir den Ball",2],["Oma backt den besten Kuchen",0],["Kommst du heute mit",1],["Hört endlich auf zu streiten",2],["Im Zoo gibt es drei Löwen",0]];
+const SANAME=["Aussagesatz","Fragesatz","Aufforderungssatz"],SAZ=[".","?","!"];
+/* Hauptsatz, Nebensatz, Hauptsatz nach vorangestelltem Nebensatz */
+const HN=[["Wir bleiben drinnen","weil es stark regnet","bleiben wir drinnen"],["Tom weiß es genau","weil er den Film kennt","weiß Tom es genau"],["Ich lese noch","obwohl ich müde bin","lese ich noch"],["Mia zieht Stiefel an","wenn es draußen schneit","zieht Mia Stiefel an"],["Papa wartet","bis der Zug einfährt","wartet Papa"],["Wir essen","sobald alle da sind","essen wir"],
+  ["Der Hund bellte","als der Postbote klingelte","bellte der Hund"],["Lena übt jeden Tag","damit sie besser wird","übt Lena jeden Tag"],["Das Team jubelt","nachdem Ali getroffen hat","jubelt das Team"],["Ben lacht","während er den Comic liest","lacht Ben"]];
+
+/* ================= Wortbau ================= */
+const FAM=[["fahren",["die Fahrt","der Fahrer","die Vorfahrt","abfahren"],["die Farbe","die Fahne","der Faden"]],["spielen",["das Spiel","der Spieler","verspielt","das Spielzeug"],["der Spiegel","der Spieß","die Spitze"]],["Freund",["freundlich","die Freundschaft","befreundet","die Freundin"],["die Freude","fremd","die Freiheit"]],["wohnen",["die Wohnung","der Bewohner","bewohnt","wohnlich"],["gewonnen","die Wolle","der Wolf"]],["backen",["der Bäcker","das Gebäck","die Bäckerei","der Backofen"],["die Backe (im Gesicht)","der Bach","packen"]],["lesen",["der Leser","leserlich","vorlesen","das Lesebuch"],["leise","lösen","der Lehm"]]];
+const FELD=[["gehen",["schleichen","schlendern","rennen","humpeln","spazieren"],["flüstern","blicken","kauen"]],["sagen",["flüstern","rufen","antworten","murmeln","brüllen"],["starren","stolpern","schlucken"]],["sehen",["starren","beobachten","blinzeln","entdecken","betrachten"],["schleichen","schreien","tasten"]],["schön",["hübsch","wunderbar","prächtig","herrlich"],["hastig","riesig","hungrig"]],["groß",["riesig","gewaltig","hoch","mächtig"],["winzig","schmal","bunt"]]];
+const KOMP=[["das Haus","die Tür","die Haustür"],["die Sonne","der Schirm","der Sonnenschirm"],["der Schnee","der Ball","der Schneeball"],["der Garten","das Tor","das Gartentor"],["die Hand","der Schuh","der Handschuh"],["das Buch","die Seite","die Buchseite"],["der Apfel","der Baum","der Apfelbaum"],["der Zahn","die Bürste","die Zahnbürste"],["die Schule","das Heft","das Schulheft"],["das Bett","die Decke","die Bettdecke"]];
+const ABL=[["frei","heit","die Freiheit",["keit","ung","nis"]],["fröhlich","keit","die Fröhlichkeit",["heit","ung","schaft"]],["wohn(en)","ung","die Wohnung",["heit","keit","schaft"]],["krank","heit","die Krankheit",["keit","ung","nis"]],["geheim","nis","das Geheimnis",["keit","ung","schaft"]],["Freund","schaft","die Freundschaft",["ung","keit","nis"]],["Sonne","ig","sonnig",["lich","bar","isch"]],["Freund","lich","freundlich",["ig","bar","sam"]],["ess(en)","bar","essbar",["lich","ig","isch"]],["Kind","lich","kindlich",["ig","bar","sam"]],["Mut","ig","mutig",["lich","bar","isch"]],["dank(en)","bar","dankbar",["ig","lich","isch"]]];
+
+/* ================= Aufgaben ================= */
+const mc=o=>Object.assign({kind:"mc"},o);
+const luecke=(z,w)=>`<p class="satz">${z.replace("___",`<span class="gap">${w||"&nbsp;"}</span>`)}</p>`;
+const satz=x=>`<p class="satz">${x}</p>`;
+const gapT=(L,o)=>()=>{const x=pick(L);return mc(Object.assign({show:luecke(x[0]),opts:mcOf(x[1],x[2]),g2:true,ex:`Richtig ist <b>${x[1]}</b>. ${x[3]}`},o))};
+function markWA(t){const s=pick(WSATZ.filter(z=>z.some(w=>w.t===t)));const h=s.filter(w=>w.t===t).map(w=>w.w.replace(",",""));
+  return {kind:"mark",lk:WA[t],topic:t==="P"||t==="O"?"Pronomen":t==="K"||t==="R"?"Kleine":t==="N"||t==="A"?"Nomen":t==="V"?"Verb":"Adjektiv",q:`Tippe alle ${WAM[t]} an.`,key:s.map(w=>w.w).join(" ")+t,words:s.map(w=>({w:w.w,on:w.t===t})),tip:WTIPP[t],
+    ex:`${WAM[t]} in diesem Satz: <b>${h.join(", ")}</b>. ${WTIPP[t]}`}}
+const ROLLEN4=r=>[ROLLE[r],...shuffle(["S","A","D","P"].filter(x=>x!==r)).slice(0,3).map(x=>ROLLE[x])];
+/* Satzglied bestimmen: unterstrichenes Glied → Name */
+function bestimme(roles,topic){const s=pick(mitRolle(...roles)),c=s.g.map((x,i)=>i).filter(i=>roles.includes(s.g[i][1])),i=pick(c),r=s.g[i][1];
+  const adv=["Z","O","W","G"].includes(r),names=adv?["Z","O","W","G"].map(x=>ROLLE[x]):ROLLEN4(r);
+  return mc({lk:"Bestimmen",topic,q:"Welches Satzglied ist markiert?",show:satz(satzU(s,i)),opts:shuffle(names).map(h=>({h,ok:h===ROLLE[r]})),g2:!adv,tip:r==="P"?"Was tut jemand? Was passiert?":`Frag nach dem markierten Teil. Probier: Wer? Wen? Wem? Wann? Wo? Wie? Warum?`,
+    ex:r==="P"?`Das Prädikat sagt, was jemand tut oder was geschieht: <b>${s.g[i][0]}${s.p2?" … "+s.p2:""}</b>.`:`<b>${frage(s,i)}</b> → ${s.g[i][0]}: ${ROLLE[r]}.`})}
+/* Satzglied finden: Name → Teil im Satz */
+function finde(roles,topic){const s=pick(mitRolle(...roles)),r=pick(s.g.map(x=>x[1]).filter(x=>roles.includes(x))),i=idx(s,r);
+  return mc({lk:"Finden",topic,q:`Finde das ${ROLLE[r]}.`,show:satz(satzT(s)),opts:s.g.map((x,k)=>({h:x[0]+(x[1]==="P"&&s.p2?" … "+s.p2:""),ok:k===i})),g2:true,tip:r==="P"?"Welches Wort ist das Verb?":`Frag: ${fragewort(s,r)} …?`,
+    ex:r==="P"?`Das Prädikat besteht aus dem Verb: <b>${s.g[i][0]}${s.p2?" … "+s.p2:""}</b>.`:`<b>${frage(s,i)}</b> → ${s.g[i][0]}.`})}
+/* Welche Frage passt? */
+function welcheFrage(roles,topic){const s=pick(mitRolle(...roles)),r=pick(s.g.map(x=>x[1]).filter(x=>roles.includes(x))),i=idx(s,r),fw=fragewort(s,r),alle=["Wer oder was","Wen oder was","Wem","Wann","Wo","Wie","Warum","Wessen"].filter(x=>x!==fw&&!(fw==="Wohin"&&x==="Wo"));
+  return mc({lk:"Fragen",topic,q:"Mit welchem Fragewort findest du den markierten Teil?",show:satz(satzU(s,i)),opts:mcOf(fw+"?",shuffle(alle).slice(0,3).map(x=>x+"?")),g2:true,ex:`<b>${frage(s,i)}</b> → ${s.g[i][0]}. Das ist das ${ROLLE[r]}.`})}
+const zugT=(s,o)=>Object.assign({kind:"zug",topic:"Umstellen",lk:"Satz-Zug",key:satzT(s),parts:s.g.map(x=>({h:x[0],lok:x[1]==="P"})),fix:s.p2},o);
+
+const T={
+  /* ---------- Nomen und Artikel ---------- */
+  nProbe(){const w=pick(PROBE_N);return mc({lk:"Artikelprobe",topic:"Nomen",q:"Welches Wort ist ein Nomen?",show:"",key:w,opts:mcOf(w,shuffle(PROBE_X).slice(0,3)),g2:true,tip:WTIPP.N,ex:`Mit der Artikelprobe findest du es: <b>${{FREUDE:"die Freude",FREIHEIT:"die Freiheit",ANGST:"die Angst",GEWITTER:"das Gewitter",GLÜCK:"das Glück",WOCHE:"die Woche",IDEE:"die Idee",HUNGER:"der Hunger",MUT:"der Mut",GEHEIMNIS:"das Geheimnis"}[w]}</b>. Auch Dinge, die man nicht anfassen kann, sind Nomen.`})},
+  nGenus(){const n=pick(NOMEN),g={der:"männlich (Maskulinum)",die:"weiblich (Femininum)",das:"sächlich (Neutrum)"};return mc({lk:"Genus",topic:"Nomen",q:"Welches Geschlecht (Genus) hat das Nomen?",show:`<p class="satz big">${n[0]}</p>`,opts:Object.keys(g).map(k=>({h:g[k],ok:k===n[1]})),tip:"Setz den Artikel davor: der, die oder das?",ex:`Es heißt <b>${n[1]} ${n[0]}</b>, also ${g[n[1]]}.`+(n[0]==="Mädchen"?" Wörter auf -chen sind immer sächlich, auch wenn ein Mädchen weiblich ist.":"")})},
+  nPlural(){const n=pick(NOMEN);return {kind:"text",lk:"Plural",topic:"Nomen",q:"Schreib die Mehrzahl (Plural).",show:satz(`${n[1]} ${n[0]} → die <span class="gap">&nbsp;</span>`),ans:[n[2],"die "+n[2]],ex:`Einzahl (Singular): ${n[1]} ${n[0]}, Mehrzahl (Plural): <b>die ${n[2]}</b>.`}},
+  nPlWahl(){const n=pick(NOMEN);const w=[FALSCHPL[n[0]],n[0]].filter(x=>x!==n[2]);if(w.length<2)w.push(n[2]+"en");return mc({lk:"Plural",topic:"Nomen",q:`Wie heißt die Mehrzahl von „${n[0]}“?`,show:"",opts:mcOf("die "+n[2],w.map(x=>"die "+x)),ex:`Singular: ${n[1]} ${n[0]}, Plural: <b>die ${n[2]}</b>.`})},
+  nArt(){const x=pick([["Ich sehe <u>einen</u> Vogel.",1],["<u>Der</u> Vogel singt.",0],["<u>Eine</u> Maus huscht vorbei.",1],["Wir füttern <u>das</u> Pferd.",0],["Er hilft <u>einem</u> Kind.",1],["Sie winkt <u>den</u> Kindern.",0],["Das ist <u>ein</u> Rätsel.",1],["Sie löst <u>die</u> Aufgabe.",0]]);
+    return mc({lk:"Artikel",topic:"Nomen",q:"Bestimmter oder unbestimmter Artikel?",show:satz(x[0]),opts:[{h:"bestimmter Artikel",ok:!x[1]},{h:"unbestimmter Artikel",ok:!!x[1]}],ex:x[1]?"Unbestimmt: <b>ein, eine, einen, einem …</b> Es kann irgendeiner sein.":"Bestimmt: <b>der, die, das, den, dem …</b> Man weiß genau, wer oder was gemeint ist."})},
+  mN:()=>markWA("N"),mA:()=>markWA("A"),mV:()=>markWA("V"),mJ:()=>markWA("J"),mP:()=>markWA("P"),mO:()=>markWA("O"),mK:()=>markWA("K"),mR:()=>markWA("R"),
+
+  /* ---------- Fälle ---------- */
+  fFall(){const f=pick(FAELLE);return mc({lk:"Fall",topic:"Faelle",q:"In welchem Fall (Kasus) steht das markierte Nomen?",show:satz(f[0]),opts:FALL.map((h,i)=>({h,ok:i===f[1]})),g2:true,tip:"Stell die Frage: Wer oder was? Wessen? Wem? Wen oder was?",ex:`<b>${f[2]}</b> Also ${FALL[f[1]]}.`})},
+  fFrage(){const f=pick(FAELLE);return mc({lk:"Frage",topic:"Faelle",q:"Mit welcher Frage findest du den markierten Teil?",show:satz(f[0]),opts:FFR.map((h,i)=>({h,ok:i===f[1]})),g2:true,ex:`<b>${f[2]}</b> Das ist der ${FALL[f[1]]}.`})},
+  fName(){const i=rand(4);return mc({lk:"Merken",topic:"Faelle",q:`Welche Frage gehört zum ${FALL[i]}?`,show:"",opts:shuffle(FFR.map((h,k)=>({h,ok:k===i}))),g2:true,ex:`${i+1}. Fall, <b>${FALL[i]}</b>: ${FFR[i]}`})},
+  fEin:gapT(EINSETZ,{lk:"Einsetzen",topic:"Faelle",q:"Was passt in die Lücke?",tip:"Frag zuerst: Wer? Wessen? Wem? Wen?"}),
+
+  /* ---------- Verben ---------- */
+  vGrund(){const v=pick(VERB),z=pick([3,5,2]);return {kind:"text",klein:true,lk:"Grundform",topic:"Verb",q:"Schreib die Grundform (Infinitiv).",show:`<p class="satz big">${z===5?v[4]+" "+v[5]:"er "+v[z]}</p>`,ans:[v[0]],ex:`Grundform: <b>${v[0]}</b>. Unter der Grundform findest du das Verb im Wörterbuch.`}},
+  vPers(){const p=pick(PERSF),w=p[0].replace(/\?$/,"").split(" ");return {kind:"mark",one:true,lk:"Personalform",topic:"Verb",q:"Tippe die gebeugte Verbform (Personalform) an.",key:p[0],words:w.map((x,i)=>({w:x+(i===w.length-1?(/\?$/.test(p[0])?"?":"."):""),on:i===p[1]})),tip:"Welches Verb ändert sich, wenn du eine andere Person einsetzt?",ex:`<b>${w[p[1]]}</b> richtet sich nach der Person. Das andere Verb steht in der Grundform oder als Partizip und bleibt immer gleich.`}},
+  vDu(){const v=pick(VERB.slice(0,-3));return {kind:"text",klein:true,lk:"Personalform",topic:"Verb",q:"Setz das Verb im Präsens ein.",show:luecke(`Du ___ ${v[6]}.`)+`<p class="sub">(${v[0]})</p>`,ans:[v[1]],ex:`ich, du, er … Die Endung verrät die Person: <b>du ${v[1]}</b>.`}},
+  vArt(){const v=pick(VERB),k=rand(3),n=["Grundform (Infinitiv)","Partizip II","gebeugte Form (Personalform)"];return mc({lk:"Verbform",topic:"Verb",q:"Welche Verbform ist das?",show:`<p class="satz big">${[v[0],v[5],"du "+v[1]][k]}</p>`,opts:n.map((h,i)=>({h,ok:i===k})),
+    ex:[`<b>${v[0]}</b> endet auf -en oder -n und hat keine Person: Grundform.`,`<b>${v[5]}</b> brauchst du fürs Perfekt (er ${v[4]} ${v[5]}): Partizip II. Es ist unveränderlich (infinit).`,`<b>du ${v[1]}</b>: Die Endung zeigt die Person. Das ist eine gebeugte (finite) Form.`][k]})},
+  vHilf(){const v=pick(VERB);return mc({lk:"Hilfsverb",topic:"Verb",q:"Welches Hilfsverb passt?",show:luecke(`Er ___ ${v[6]} ${v[5]}.`),opts:[{h:"hat",ok:v[4]==="hat"},{h:"ist",ok:v[4]==="ist"}],g2:true,ex:`Er <b>${v[4]}</b> ${v[6]} ${v[5]}. ${v[4]==="ist"?"Bewegung von einem Ort zum anderen: meistens „sein“.":"Die meisten Verben bilden das Perfekt mit „haben“."}`})},
+
+  /* ---------- Zeitformen ---------- */
+  zWelche(){const v=pick(VERB),z=rand(5),w=pick(["Er","Sie"]);return mc({lk:"Zeitform",topic:"Zeit",q:"In welcher Zeitform steht der Satz?",show:satz(imTempus(v,z,w)),opts:ZEIT.map((h,i)=>({h,ok:i===z})),tip:"Schau auf das Verb: Ist es ein Wort oder sind es zwei? Welches Hilfsverb steht da?",ex:`<b>${ZEIT[z]}</b>. ${ZERKL[z]}`})},
+  zSetze(){const v=pick(VERB),z=rnd(1,4),w=pick(["Er","Sie"]),hv=v[4]==="hat"?"ist":"hat";const falsch=shuffle([1,2,3,4].filter(x=>x!==z)).slice(0,2).map(x=>imTempus(v,x,w));falsch.push(z===2?`${w} ${hv} ${v[6]} ${v[5]}.`:imTempus(v,[1,2,3,4].find(x=>x!==z&&!falsch.includes(imTempus(v,x,w))),w));
+    return mc({lk:"Umformen",topic:"Zeit",q:`Setze ins ${ZEIT[z]}.`,show:satz(imTempus(v,0,w)),opts:mcOf(imTempus(v,z,w),falsch),ex:`<b>${imTempus(v,z,w)}</b> ${ZERKL[z]}`})},
+  zPraet(){const v=pick(VERB);return {kind:"text",klein:true,lk:"Präteritum",topic:"Zeit",q:"Setz das Verb ins Präteritum.",show:luecke(`Gestern ___ er ${v[6]}.`)+`<p class="sub">(${v[0]})</p>`,ans:[v[3]],ex:`${v[0]} – <b>${v[3]}</b> – ${v[5]}. Im Präteritum schreibst du Geschichten.`}},
+  zPart(){const v=pick(VERB);return {kind:"text",klein:true,lk:"Perfekt",topic:"Zeit",q:"Ergänze das Partizip II.",show:luecke(`Sie ${v[4]} ${v[6]} ___.`)+`<p class="sub">(${v[0]})</p>`,ans:[v[5]],ex:`${v[0]} – ${v[3]} – <b>${v[5]}</b>.`}},
+  zVorher(){const x=pick([["Nachdem er gegessen ___, ging er raus.","hatte",["hat","wird","ist"]],["Sie war müde, weil sie weit gelaufen ___.","war",["ist","wird","hat"]],["Bevor der Regen kam, ___ wir das Zelt aufgebaut.","hatten",["haben","werden","sind"]],["Als wir ankamen, ___ der Zug schon abgefahren.","war",["ist","wird","hat"]]]);
+    return mc({lk:"Vorher",topic:"Zeit",q:"Was passierte zuerst? Ergänze das Plusquamperfekt.",show:luecke(x[0]),opts:mcOf(x[1],x[2]),g2:true,ex:`Es war schon vor der anderen Vergangenheit: <b>${x[1]}</b> + Partizip II.`})},
+
+  /* ---------- Adjektive ---------- */
+  aKomp(){const a=pick(ADJ);return {kind:"text",klein:true,lk:"Komparativ",topic:"Adjektiv",q:"Schreib die 1. Steigerungsform (Komparativ).",show:satz(`${a[0]} → <span class="gap">&nbsp;</span>`),ans:[a[1]],ex:`${a[0]} – <b>${a[1]}</b> – ${a[2]}.`}},
+  aSup(){const a=pick(ADJ);return {kind:"text",klein:true,lk:"Superlativ",topic:"Adjektiv",q:"Schreib die 2. Steigerungsform (Superlativ).",show:satz(`${a[0]} – ${a[1]} – am <span class="gap">&nbsp;</span>`),ans:[a[2].slice(3),a[2]],ex:`${a[0]} – ${a[1]} – <b>${a[2]}</b>.`}},
+  aStufe(){const a=pick(ADJ),k=rand(3),n=["Grundstufe (Positiv)","Komparativ","Superlativ"];return mc({lk:"Stufe",topic:"Adjektiv",q:"Welche Steigerungsstufe ist das?",show:`<p class="satz big">${a[k]}</p>`,opts:n.map((h,i)=>({h,ok:i===k})),ex:`${a.map((x,i)=>i===k?`<b>${x}</b>`:x).join(" – ")}: ${n[k]}.`})},
+  aAls(){const x=pick(ALSWIE);return mc({lk:"als / wie",topic:"Adjektiv",q:"„als“ oder „wie“?",show:luecke(x[0]),opts:[{h:"als",ok:x[1]==="als"},{h:"wie",ok:x[1]==="wie"}],g2:true,ex:x[1]==="als"?"Beim Komparativ (Unterschied) steht <b>als</b>.":"Wenn etwas gleich ist (so … wie), steht <b>wie</b>."})},
+  aNicht(){const w=pick(NOSTEIG);return mc({lk:"Steigern",topic:"Adjektiv",q:"Welches Adjektiv kann man nicht steigern?",show:"",key:w,opts:mcOf(w,shuffle(ADJ.slice(4)).slice(0,3).map(a=>a[0])),g2:true,ex:`Etwas ist <b>${w}</b> oder nicht. Mehr oder weniger davon geht nicht.`})},
+
+  /* ---------- Pronomen ---------- */
+  pPers:gapT(PERS,{lk:"Personalpronomen",topic:"Pronomen",q:"Welches Personalpronomen passt?"}),
+  pPoss:gapT(POSS,{lk:"Possessivpronomen",topic:"Pronomen",q:"Welches Possessivpronomen passt?",tip:"Wem gehört es?"}),
+  pArt(){const x=pick(PERPOS);return mc({lk:"Pronomen",topic:"Pronomen",q:"Welches Pronomen ist markiert?",show:satz(x[0]),opts:[{h:"Personalpronomen",ok:!x[1]},{h:"Possessivpronomen",ok:!!x[1]}],tip:"Steht ein Nomen dahinter, dem etwas gehört?",ex:x[1]?"Es begleitet ein Nomen und sagt, wem etwas gehört: <b>Possessivpronomen</b>.":"Es steht allein für eine Person oder Sache: <b>Personalpronomen</b>."})},
+
+  /* ---------- Kleine Wörter ---------- */
+  kKonj:gapT(KONJ,{lk:"Konjunktion",topic:"Kleine",q:"Welche Konjunktion passt?"}),
+  kPraep:gapT(PRAEP,{lk:"Präposition",topic:"Kleine",q:"Welche Präposition passt?"}),
+
+  /* ---------- Sortiermaschine ---------- */
+  sort1(){return {kind:"sort",lk:"Sortieren",topic:"Wortart",q:"Welche Wortart ist das?",sig:String(Math.random()),cats:["Nomen","Verb","Adjektiv"],items:shuffle(SORT1.flatMap((l,c)=>shuffle(l).slice(0,2).map(h=>({h,c})))),ex:"Nomen: Artikelprobe. Verb: Vergangenheit bilden. Adjektiv: Wie ist es?"}},
+  sort2(){return {kind:"sort",lk:"Sortieren",topic:"Wortart",q:"Kleine Wörter: Welche Wortart ist das?",sig:String(Math.random()),cats:["Personal&shy;pronomen","Possessiv&shy;pronomen","Präposition","Konjunktion"],items:shuffle(SORT2.flatMap((l,c)=>shuffle(l).slice(0,c>1?2:1).map(h=>({h,c})))),ex:"Personalpronomen stehen für eine Person, Possessivpronomen zeigen Besitz, Präpositionen Ort oder Zeit, Konjunktionen verbinden."}},
+  wEins(){const s=pick(WSATZ),c=s.map((w,i)=>i).filter(i=>s[i].t!=="X"),i=pick(c),t=s[i].t,o=shuffle(Object.keys(WA).filter(k=>k!==t)).slice(0,3).map(k=>WA[k]);
+    return mc({lk:"Wortart",topic:"Wortart",q:"Welche Wortart ist markiert?",show:satz(s.map((w,k)=>k===i?`<u>${w.w.replace(",","")}</u>${/,$/.test(w.w)?",":""}`:w.w).join(" ")+"."),opts:mcOf(WA[t],o),g2:true,ex:`<b>${s[i].w.replace(",","")}</b> ist ein${{K:"e",R:"e"}[t]||""} ${WA[t]}. ${WTIPP[t]}`})},
+
+  /* ---------- Satz-Zug ---------- */
+  uCut(){const s=pick(SAETZE),units=[],cuts=[];s.g.forEach((x,i)=>{x[0].split(" ").forEach(w=>units.push(units.length?w:gross(w)));cuts.push(units.length-1)});if(s.p2)units.push(s.p2+".");else{cuts.pop();units[units.length-1]+="."}
+    return {kind:"cut",lk:"Schere",topic:"Umstellen",q:"Zerschneide den Satz in seine Satzglieder.",key:satzT(s),units,cuts,btn:"Prüfen",tip:"Was beim Umstellen zusammenbleibt, ist ein Satzglied. Zum Beispiel: "+(satzAus(s,vorn(s,s.g.length-1))),ex:`${s.g.map((x,i)=>i?x[0]:gross(x[0])).join(" | ")}${s.p2?" | "+s.p2:""}.${s.p2?` „${s.g[1][0]} … ${s.p2}“ gehört zusammen: ein zweiteiliges Prädikat.`:""} Wörter, die beim Umstellen zusammenbleiben, bilden ein Satzglied.`}},
+  uVorn(){const s=pick(SAETZE.filter(x=>x.g.length>3)),i=pick(s.g.map((_,k)=>k).filter(k=>k>1)),g=s.g[i][0];
+    return zugT(s,{q:`Stell „${g}“ nach vorn.`,key:satzT(s)+i,ok:o=>o[0]===i&&o[1]===1&&o[2]===0,sol:satzAus(s,vorn(s,i)),tip:"Die Lok (das gebeugte Verb) bleibt immer auf Platz 2. Danach kommt das Subjekt.",ex:`Die Lok bleibt auf Platz 2, die Waggons wechseln: ${satzAus(s,vorn(s,i))}`})},
+  uFrage(){const s=pick(SAETZE.filter(x=>x.g.length>3)),o2=[1,0,...s.g.map((_,k)=>k).slice(2)];
+    return zugT(s,{q:"Mach eine Ja/Nein-Frage daraus.",key:satzT(s)+"?",end:"?",ok:o=>o[0]===1&&o[1]===0,sol:satzAus(s,o2,"?"),tip:"Bei einer Ja/Nein-Frage fährt die Lok ganz vorn.",ex:`Bei Ja/Nein-Fragen steht das gebeugte Verb auf Platz 1: ${satzAus(s,o2,"?")}`})},
+  uZahl(){const s=pick(SAETZE),n=s.g.length;return mc({lk:"Zählen",topic:"Umstellen",q:"Wie viele Satzglieder hat der Satz?",show:satz(satzT(s)),opts:[2,3,4,5].map(h=>({h:String(h),ok:h===n})),g2:true,tip:"Mach die Umstellprobe. Ein zweiteiliges Prädikat zählt als ein Satzglied.",ex:`${s.g.map((x,i)=>i?x[0]:gross(x[0])).join(" | ")}${s.p2?" | "+s.p2:""}: <b>${n} Satzglieder</b>.${s.p2?" Das Prädikat hat zwei Teile, zählt aber nur einmal.":""}`})},
+  uWeg(){const s=pick(SAETZE.filter(x=>x.weg)),i=s.g.findIndex(x=>"ZOWG".includes(x[1]));
+    return mc({lk:"Weglassprobe",topic:"Umstellen",q:"Weglassprobe: Was kannst du weglassen und der Satz stimmt noch?",show:satz(satzT(s)),opts:s.g.map((x,k)=>({h:x[0],ok:k===i})),g2:true,ex:`<b>${satzAus(s,s.g.map((_,k)=>k).filter(k=>k!==i))}</b> Das funktioniert noch. Adverbiale kann man oft weglassen, Subjekt und Prädikat nicht.`})},
+  uErsatz(){const x=pick([["<u>Der alte Mann</u> füttert Tauben.","Er",["Ihn","Ihm","Sein"]],["Ich kenne <u>die neue Nachbarin</u>.","sie",["ihr","er","ihre"]],["Wir helfen <u>dem kleinen Jungen</u>.","ihm",["ihn","er","sein"]],["Lea sucht <u>ihren roten Schal</u>.","ihn",["ihm","er","sein"]],["Das Paket liegt <u>auf dem Tisch</u>.","dort",["dann","er","so"]],["<u>Am nächsten Morgen</u> schien die Sonne.","Dann",["Dort","Er","So"]]]);
+    return mc({lk:"Ersatzprobe",topic:"Umstellen",q:"Ersatzprobe: Welches Wort kann den markierten Teil ersetzen?",show:satz(x[0]),opts:mcOf(x[1],x[2]),g2:true,ex:`<b>${x[0].replace(/<u>.*<\/u>/,x[1])}</b> Was du durch ein einziges Wort ersetzen kannst, gehört zusammen: ein Satzglied.`})},
+
+  /* ---------- Satzglieder ---------- */
+  spBest:()=>bestimme(["S","P"],"SP"),spFind:()=>finde(["S","P"],"SP"),
+  spTeil(){const s=pick(SAETZE.filter(x=>x.p2));const w=s.g.flatMap(x=>x[0].split(" ").map(y=>({y,p:x[1]==="P"}))).concat({y:s.p2+".",p:true});return {kind:"mark",lk:"Zweiteilig",topic:"SP",q:"Tippe beide Teile des Prädikats an.",key:satzT(s),words:w.map((x,i)=>({w:i?x.y:gross(x.y),on:x.p})),ex:`<b>${s.g[1][0]} … ${s.p2}</b>. Das gebeugte Verb steht auf Platz 2, der Rest am Satzende. Das nennt man Satzklammer.`}},
+  spWer(){const s=pick(SAETZE.filter(x=>!x.sg&&x.g[0][0]!=="wir")),i=pick(s.g.map((_,k)=>k).filter(k=>k>1));return mc({lk:"Subjekt",topic:"SP",q:"Achtung, umgestellt! Was ist das Subjekt?",show:satz(satzAus(s,vorn(s,i))),opts:shuffle(s.g.filter(x=>x[1]!=="P").map(x=>({h:x[0],ok:x[1]==="S"}))),tip:"Das Subjekt steht nicht immer vorn. Frag: Wer oder was …?",ex:`<b>${frage(s,0)}</b> → ${s.g[0][0]}. Das Subjekt muss nicht vorn stehen.`})},
+  oBest:()=>bestimme(["A","D"],"Objekt"),oFind:()=>finde(["A","D"],"Objekt"),oFrage:()=>welcheFrage(["A","D"],"Objekt"),
+  oBau(){const x=pick([["helfen","Dativ","Ich helfe <b>dir</b>."],["sehen","Akkusativ","Ich sehe <b>dich</b>."],["danken","Dativ","Ich danke <b>dir</b>."],["fragen","Akkusativ","Ich frage <b>dich</b>."],["gratulieren","Dativ","Ich gratuliere <b>dir</b>."],["besuchen","Akkusativ","Ich besuche <b>dich</b>."],["vertrauen","Dativ","Ich vertraue <b>dir</b>."],["loben","Akkusativ","Ich lobe <b>dich</b>."]]);
+    return mc({lk:"Verb und Fall",topic:"Objekt",q:`Welches Objekt verlangt das Verb „${x[0]}“?`,show:"",opts:[{h:"Dativobjekt (Wem?)",ok:x[1]==="Dativ"},{h:"Akkusativobjekt (Wen oder was?)",ok:x[1]!=="Dativ"}],tip:"Setz „mir/dir“ oder „mich/dich“ ein. Was klingt richtig?",ex:`${x[2]} Also ${x[1]}objekt.`})},
+  advBest:()=>bestimme(["Z","O","W","G"],"Adverbiale"),advFind:()=>finde(["Z","O","W","G"],"Adverbiale"),advFrage:()=>welcheFrage(["Z","O","W","G"],"Adverbiale"),
+  advErw(){const x=pick([["Tim wartet ___.","Ort","vor der Schule",["seit einer Stunde","geduldig","wegen des Staus"]],["Wir frühstücken ___.","Zeit","um acht Uhr",["in der Küche","gemütlich","vor Hunger"]],["Das Baby schläft ___.","Art und Weise","tief und fest",["im Kinderwagen","seit Mittag","wegen der Hitze"]],["Das Spiel fällt ___ aus.","Grund","wegen des Gewitters",["am Samstag","im Stadion","leider"]],["Die Katze schleicht ___.","Ort","durch das hohe Gras",["ganz leise","in der Nacht","vor Hunger"]],["Lena übt ___.","Zeit","jeden Nachmittag",["in ihrem Zimmer","fleißig","aus Ehrgeiz"]]]);
+    return mc({lk:"Erweitern",topic:"Adverbiale",q:`Erweitere den Satz mit einem Adverbiale: ${x[1]}.`,show:luecke(x[0]),opts:mcOf(x[2],x[3]),ex:`${x[0].replace("___",`<b>${x[2]}</b>`)} ${{Ort:"Wo? Wohin?",Zeit:"Wann? Wie oft?","Art und Weise":"Wie?",Grund:"Warum?"}[x[1]]}`})},
+
+  /* ---------- Haupt- und Nebensatz, Satzarten ---------- */
+  hArt(){const x=pick(SART);return mc({lk:"Satzart",topic:"Satzart",q:"Welche Satzart ist das? (Das Satzzeichen fehlt.)",show:satz(x[0]+" <span class=\"gap\">&nbsp;</span>"),opts:SANAME.map((h,i)=>({h:`${h} ${SAZ[i]}`,ok:i===x[1]})),ex:`${x[0]}<b>${SAZ[x[1]]}</b> ${["Das gebeugte Verb steht auf Platz 2.","Das Verb oder ein Fragewort steht vorn.","Das Verb steht in der Befehlsform vorn."][x[1]]}`})},
+  hNeben(){const x=pick(HN),r=rand(2)===1;const hs=r?x[2]:x[0],ns=r?gross(x[1]):x[1];return mc({lk:"Nebensatz",topic:"Nebensatz",q:"Welcher Teil ist der Nebensatz?",show:satz(r?`${ns}, ${hs}.`:`${hs}, ${ns}.`),opts:(r?[ns,hs]:[hs,ns]).map(h=>({h,ok:h===ns})),tip:"Wo steht das gebeugte Verb ganz am Ende?",ex:`<b>${x[1]}</b>: Das gebeugte Verb „${x[1].split(" ").pop()}“ steht am Ende, vorn steht „${x[1].split(" ")[0]}“.`})},
+  hVerb(){const x=pick(HN),w=x[1].split(" ");return {kind:"mark",one:true,lk:"Verb",topic:"Nebensatz",q:"Tippe im Nebensatz das gebeugte Verb an.",key:x[1],words:w.map((y,i)=>({w:y+(i===w.length-1?".":""),on:i===w.length-1})),ex:`<b>${w[w.length-1]}</b>. Im Nebensatz fährt die Lok immer hinten.`}},
+  hBau(){const x=pick(HN);return {kind:"bau",lk:"Bauen",topic:"Nebensatz",q:"Bau den Nebensatz.",key:x[0],pre:x[0]+",",post:".",words:x[1].split(" "),ans:[x[1]],tip:`Beginne mit „${x[1].split(" ")[0]}“. Das gebeugte Verb kommt ans Ende.`,ex:"Vor dem Nebensatz steht ein Komma, das gebeugte Verb steht am Ende."}},
+  hWas(){const x=pick([["Kann allein stehen, das gebeugte Verb steht an zweiter Stelle.",0],["Kann nicht allein stehen, das gebeugte Verb steht am Ende.",1],["Beginnt oft mit weil, wenn, obwohl oder dass.",1],["„Der Hund bellt.“ ist einer.",0]]);return mc({lk:"Merken",topic:"Nebensatz",q:"Hauptsatz oder Nebensatz?",show:satz(x[0]),opts:["Hauptsatz","Nebensatz"].map((h,i)=>({h,ok:i===x[1]})),g2:true,ex:x[1]?"<b>Nebensatz</b>: Einleitewort vorn, gebeugtes Verb hinten, braucht einen Hauptsatz.":"<b>Hauptsatz</b>: kann allein stehen, gebeugtes Verb auf Platz 2."})},
+
+  /* ---------- Wortbau ---------- */
+  bFam(){const f=pick(FAM),o=pick(f[2]);return mc({lk:"Wortfamilie",topic:"Wortbau",q:`Welches Wort gehört nicht zur Wortfamilie „${f[0]}“?`,show:"",key:f[0]+o,opts:mcOf(o,shuffle(f[1]).slice(0,3)),g2:true,tip:"Eine Wortfamilie hat denselben Wortstamm und eine ähnliche Bedeutung.",ex:`<b>${o}</b> hat einen anderen Wortstamm.`})},
+  bFeld(){const f=pick(FELD),o=pick(f[2]);return mc({lk:"Wortfeld",topic:"Wortbau",q:`Welches Wort gehört nicht zum Wortfeld „${f[0]}“?`,show:"",key:f[0]+o,opts:mcOf(o,shuffle(f[1]).slice(0,3)),g2:true,tip:"Ein Wortfeld sammelt Wörter mit ähnlicher Bedeutung.",ex:`<b>${o}</b> bedeutet etwas anderes. Die übrigen Wörter sagen auf verschiedene Weise „${f[0]}“.`})},
+  bKomp(){const k=pick(KOMP),w=k[2].split(" ")[1];return mc({lk:"Zusammensetzung",topic:"Wortbau",q:"Welcher Artikel passt zum neuen Wort?",show:satz(`${k[0]} + ${k[1]} = <span class="gap">&nbsp;</span> ${w}`),opts:["der","die","das"].map(h=>({h,ok:h===k[2].split(" ")[0]})),g3:true,tip:"Das letzte Wort (Grundwort) bestimmt den Artikel.",ex:`<b>${k[2]}</b>. Das Grundwort steht hinten und bestimmt den Artikel: ${k[1]}.`})},
+  bAbl(){const a=pick(ABL);return mc({lk:"Ableitung",topic:"Wortbau",q:"Welche Endung bildet ein neues Wort?",show:satz(`${a[0]} + <span class="gap">&nbsp;</span>`),opts:mcOf("-"+a[1],a[3].map(x=>"-"+x)),g2:true,ex:`<b>${a[2]}</b>. ${/^(heit|keit|ung|nis|schaft)$/.test(a[1])?`Wörter auf -${a[1]} sind Nomen und werden großgeschrieben.`:`Wörter auf -${a[1]} sind Adjektive.`}`})},
+
+  /* ---------- Fehler-Detektivin ---------- */
+  dTom(){const x=pick([["„Freiheit“ ist kein Nomen, weil man sie nicht anfassen kann.","„Freiheit“ ist ein Nomen: die Freiheit.",["„Freiheit“ ist ein Adjektiv.","„Freiheit“ ist ein Verb."],"Die Artikelprobe klappt: die Freiheit."],
+    ["Das Subjekt steht immer am Satzanfang.","Das Subjekt kann auch weiter hinten stehen.",["Das Subjekt steht immer am Satzende.","Ein Satz braucht kein Subjekt."],"Heute kocht Papa. Wer kocht? Papa, und er steht hinten."],
+    ["In „Ich helfe dir“ ist „dir“ ein Akkusativobjekt.","„dir“ ist ein Dativobjekt.",["„dir“ ist das Subjekt.","„dir“ ist ein Adverbiale."],"Wem helfe ich? Dir. Das ist der Dativ."],
+    ["Nea ist größer wie Rubie.","Nea ist größer als Rubie.",["Nea ist so groß als Rubie.","Nea ist am größer als Rubie."],"Beim Komparativ steht „als“."],
+    ["Er hat nach Hause gelaufen.","Er ist nach Hause gelaufen.",["Er wird nach Hause gelaufen.","Er hatte nach Hause gelaufen."],"Bewegung zu einem Ort: Perfekt mit „sein“."],
+    ["„gut – guter – am gutesten“","„gut – besser – am besten“",["„gut – mehr gut – am guten“","„gut – besserer – am bessersten“"],"„Gut“ wird unregelmäßig gesteigert."],
+    ["In „Mia hat ein Eis gegessen“ ist das Prädikat nur „hat“.","Das Prädikat ist „hat … gegessen“.",["Das Prädikat ist „ein Eis“.","Das Prädikat ist nur „gegessen“."],"Das Prädikat hat zwei Teile und bildet eine Satzklammer."],
+    ["Es heißt „der Haustür“, weil es „das Haus“ heißt.","Es heißt „die Haustür“, weil es „die Tür“ heißt.",["Es heißt „das Haustür“, weil es „das Haus“ heißt.","Der Artikel ist egal."],"Das Grundwort (hinten) bestimmt den Artikel."],
+    ["Ich bleibe zu Hause, weil ich bin krank.","Ich bleibe zu Hause, weil ich krank bin.",["Ich bleibe zu Hause, weil krank ich bin.","Ich zu Hause bleibe, weil ich bin krank."],"Im Nebensatz steht das gebeugte Verb am Ende."],
+    ["„Wegen des Regens“ ist ein Adverbiale der Zeit.","Es ist ein Adverbiale des Grundes.",["Es ist ein Dativobjekt.","Es ist ein Adverbiale des Ortes."],"Warum? Wegen des Regens."],
+    ["„ihr“ in „Lea sucht ihr Heft“ ist ein Personalpronomen.","„ihr“ ist hier ein Possessivpronomen.",["„ihr“ ist hier ein Artikel.","„ihr“ ist hier eine Präposition."],"Wem gehört das Heft? Lea. Es zeigt Besitz an."],
+    ["„war gelaufen“ ist Perfekt.","„war gelaufen“ ist Plusquamperfekt.",["„war gelaufen“ ist Präteritum.","„war gelaufen“ ist Futur."],"hatte oder war + Partizip II = Plusquamperfekt."]]);
+    return mc({lk:"Detektivin",topic:"Fehler",q:"Tom hat sich vertan. Was ist richtig?",show:satz(x[0]),opts:mcOf(x[1],x[2]),ex:`<b>${x[1]}</b> ${x[3]}`})}
+};
+const TOPIC={Nomen:"Nomen und Artikel (Artikelprobe)",Faelle:"Die vier Fälle und ihre Fragen",Verb:"Grundform und gebeugte Form",Zeit:"Die Zeitformen",Adjektiv:"Adjektive steigern, als oder wie",Pronomen:"Personal- und Possessivpronomen",Kleine:"Konjunktionen und Präpositionen",Wortart:"Wortarten unterscheiden",
+  Umstellen:"Umstellprobe: Satzglieder finden",SP:"Subjekt (Wer oder was?) und Prädikat",Objekt:"Dativobjekt (Wem?) und Akkusativobjekt (Wen oder was?)",Adverbiale:"Adverbiale: Wann? Wo? Wie? Warum?",Satzart:"Aussage, Frage, Aufforderung",Nebensatz:"Hauptsatz und Nebensatz",Wortbau:"Wortfamilie, Wortfeld, Wortbildung",Fehler:"Typische Fehler"};
+
+/* ================= Lernkarten ================= */
+const zugBild=(teile,lok)=>`<div class="zug">${teile.map((x,i)=>`<span class="bst ${i===lok?"lok":""}">${x}</span>`).join("")}</div>`;
+const glieder=s=>`<div class="zug">${s.g.map((x,i)=>`<span class="bst ${FARBE[x[1]]}">${i?x[0]:gross(x[0])}</span>`).join("")}${s.p2?`<span class="bst rP">${s.p2}</span>`:""}</div>`;
+const LEARN={
+  nomen:{h:()=>karte(`<h3>Nomen erkennst du an der Artikelprobe</h3>`,merk("Passt der, die oder das davor?","Dann ist es ein Nomen und wird großgeschrieben."),meta([["🐕","Sehen und anfassen","der Hund, die Blume, das Haus"],["💭","Fühlen und denken","die Freude, der Mut, das Glück. Auch das sind Nomen!"]]))
+    +karte(`<h3>Drei Dinge verrät ein Nomen</h3>`,tab(["Was?","Fachwort","Beispiel"],[["Geschlecht","<b>Genus</b>","der, die, das"],["Anzahl","<b>Numerus</b>","Einzahl (Singular): das Haus<br>Mehrzahl (Plural): die Häuser"],["Fall","<b>Kasus</b>","der Hund, den Hund … (nächstes Kapitel)"]]),`<p><b>Bestimmter Artikel:</b> der, die, das. <b>Unbestimmter Artikel:</b> ein, eine.</p>`)},
+  faelle:{h:()=>karte(merk("Vier Fälle, vier Fragen"),tab(["Fall","Frage","Beispiel"],[["1. <b>Nominativ</b>","Wer oder was?","<b>Der Hund</b> bellt."],["2. <b>Genitiv</b>","Wessen?","Das Fell <b>des Hundes</b> ist weich."],["3. <b>Dativ</b>","Wem?","Ich gebe <b>dem Hund</b> Wasser."],["4. <b>Akkusativ</b>","Wen oder was?","Ich streichle <b>den Hund</b>."]]),falle("Trick mit dem Hund","Bist du unsicher, setz „der Hund“ ein. Bei <b>der, des, dem, den</b> hörst du den Fall sofort. Bei „die Katze“ klingen Nominativ und Akkusativ gleich."))
+    +karte(`<h3>So gehst du vor</h3><div class="demo" id="ex1"></div>`),init(){stepper($("#ex1"),["Mia hilft <b>der Oma</b>.","Frage stellen: Wem hilft Mia?","Antwort: der Oma","Wem? <span class=\"note\">also Dativ, 3. Fall</span>"])}},
+  verben:{h:()=>karte(`<h3>Die Grundform und die gebeugte Form</h3>`,tab(["Form","So sieht sie aus"],[["<b>Grundform</b><br>(Infinitiv)","laufen, singen, sein"],["<b>gebeugte Form</b><br>(Personalform, finit)","ich laufe, du läufst, sie läuft"],["<b>Partizip II</b><br>(infinit)","gelaufen, gesungen, gewesen"]]),`<p>Die gebeugte Form ändert sich mit der Person. Grundform und Partizip bleiben immer gleich.</p>`)
+    +karte(`<h3>Hilfsverben</h3>`,meta([["🤝","haben, sein, werden","Sie helfen, Zeitformen zu bilden: Ich <b>habe</b> gelacht. Er <b>ist</b> gerannt. Wir <b>werden</b> singen."]]),falle("haben oder sein?","Bewegung zu einem Ort: Er <b class=\"r\">ist</b> gelaufen, nicht <s>hat gelaufen</s>."))},
+  zeiten:{h:()=>karte(`<h3>Fünf Zeitformen</h3>`,tab(["Zeitform","Beispiel"],ZEIT.map((z,i)=>[`<b>${z}</b>`,imTempus(VERB[0],i,"Sie")])),`<p class="small">Tippe auf eine Zeitform:</p>`,`<div class="row" id="zw">${ZEIT.map((z,i)=>`<button class="chip" type="button" data-z="${i}" aria-pressed="${!i}">${z}</button>`).join("")}</div><p class="tipt" id="ze" role="status"></p>`)
+    +karte(meta([["📖","Schriftlich erzählen","Präteritum: Sie <b>lief</b> nach Hause."],["💬","Mündlich erzählen","Perfekt: Sie <b>ist</b> nach Hause <b>gelaufen</b>."],["⏪","Noch davor","Plusquamperfekt: Nachdem sie nach Hause <b>gelaufen war</b>, aß sie."]])),
+    init(){const z=i=>{$("#ze").textContent=ZERKL[i];$("#zw").querySelectorAll("button").forEach((b,k)=>b.setAttribute("aria-pressed",k===i))};$("#zw").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>z(i));z(0)}},
+  adjektive:{h:()=>karte(`<h3>Adjektive sagen, wie etwas ist</h3>`,tab(["Grundstufe","Komparativ","Superlativ"],[["schnell","schneller","am schnellsten"],["groß","größer","am größten"],["<b>gut</b>","<b>besser</b>","<b>am besten</b>"],["<b>viel</b>","<b>mehr</b>","<b>am meisten</b>"],["<b>hoch</b>","<b>höher</b>","<b>am höchsten</b>"]]),falle("als oder wie?","Unterschied: größer <b class=\"r\">als</b>. Gleich: so groß <b class=\"r\">wie</b>. Nie <s>größer wie</s>!"))},
+  pronomen:{h:()=>karte(`<h3>Personalpronomen: Stellvertreter</h3>`,`<p>Sie stehen <b>für</b> ein Nomen, damit du es nicht ständig wiederholst.</p>`,tab(["Wer?","Wem?","Wen?"],[["ich","mir","mich"],["du","dir","dich"],["er","ihm","ihn"],["sie","ihr","sie"],["es","ihm","es"],["wir / ihr","uns / euch","uns / euch"],["sie (Mehrzahl)","ihnen","sie"]]))
+    +karte(`<h3>Possessivpronomen: Besitzanzeiger</h3>`,`<p>mein, dein, sein, ihr, unser, euer. Sie begleiten ein Nomen und sagen, wem etwas gehört.</p>`,falle("„ihr“ kann beides sein","Kommt <b class=\"r\">ihr</b> mit? (Personalpronomen)<br>Lea sucht <b class=\"r\">ihr</b> Heft. (Possessivpronomen, es gehört Lea)"))},
+  kleine:{h:()=>karte(`<h3>Konjunktionen verbinden</h3>`,meta([["🔗","und, oder, aber, denn, sondern","Sie verbinden Wörter oder zwei Hauptsätze."],["🪝","weil, dass, wenn, obwohl, als, damit","Sie leiten einen Nebensatz ein. Das gebeugte Verb rutscht ans Ende."]]))
+    +karte(`<h3>Präpositionen zeigen Verhältnisse</h3>`,meta([["📍","Ort","auf, unter, neben, zwischen, in, durch"],["⏰","Zeit","seit, nach, vor, um"],["🎁","Sonstiges","mit, ohne, für, gegen, wegen"]]),`<p class="small">Merkhilfe: Präpositionen stehen vor einem Nomen und bestimmen seinen Fall: mit <b>dem</b> Hund, für <b>den</b> Hund.</p>`)},
+  sortieren:{h:()=>karte(`<h3>Drei Proben für drei Wortarten</h3>`,tab(["Wortart","Probe"],[["<b>Nomen</b>","Artikel davor: <b>die</b> Freude"],["<b>Verb</b>","In die Vergangenheit setzen: lacht → <b>lachte</b>"],["<b>Adjektiv</b>","Zwischen Artikel und Nomen setzen: der <b>mutige</b> Hund"]]),`<p>In der Sortiermaschine kommen die Wörter in GROSSBUCHSTABEN. So kann dir die Schreibung nichts verraten.</p>`)},
+  umstellen:{h:()=>karte(`<h3>Der Satz ist ein Zug</h3>`,zugBild(["Nea","füttert","jeden Morgen","den Kater"],1),`<p>Die <b>Lok</b> ist das gebeugte Verb. Sie fährt im Aussagesatz immer auf <b>Platz 2</b>. Die Waggons kannst du umhängen:</p><div id="uz"></div><button class="ghost" type="button" id="ub">${I.tausch}<span>Umhängen</span></button>`,merk("Was beim Umstellen zusammenbleibt, ist ein Satzglied.","„jeden Morgen“ sind zwei Wörter, aber ein Waggon."))
+    +karte(`<h3>Vier Proben</h3>`,meta([["🔀","Umstellprobe","Jeden Morgen | füttert | Nea | den Kater."],["🔁","Ersatzprobe","<b>Sie</b> füttert <b>ihn</b> jeden Morgen."],["✂️","Weglassprobe","Nea füttert den Kater. (Klappt noch!)"],["➕","Erweiterungsprobe","Nea füttert jeden Morgen <b>in der Küche</b> den Kater."]])),
+    init(){let k=1;const s=SAETZE[0],o=[vorn(s,0),vorn(s,2),vorn(s,3)],d=()=>{$("#uz").innerHTML=zugBild(o[k].map((i,n)=>n?s.g[i][0]:gross(s.g[i][0])),1)};$("#ub").onclick=()=>{k=(k+1)%3;sfxPop();d()};d()}},
+  sp:{h:()=>karte(glieder({g:[["der Hund","S"],["bellt","P"]]}),tab(["Satzglied","Frage"],[["<b>Subjekt</b>","Wer oder was tut etwas?"],["<b>Prädikat</b>","Was tut jemand? Was geschieht?"]]),`<p>Subjekt und Prädikat sind der kleinste Satz. Das Subjekt steht im Nominativ.</p>`)
+    +karte(`<h3>Manchmal hat die Lok zwei Teile</h3>`,glieder(SAETZE[21]),`<p>„hat … vergessen“ gehört zusammen. Das gebeugte Verb steht auf Platz 2, der zweite Teil am Ende. Das ist die <b>Satzklammer</b>.</p>`,falle("Nicht immer vorn!","Heute kocht <b class=\"r\">Papa</b>. Wer kocht? Papa. Das Subjekt steht hier hinten."))},
+  objekte:{h:()=>karte(glieder(SAETZE[2]),tab(["Objekt","Frage","Beispiel"],[["<b>Dativobjekt</b>","Wem?","Oma schenkt <b>ihrem Enkel</b> …"],["<b>Akkusativobjekt</b>","Wen oder was?","… <b>ein Fahrrad</b>."]]),`<div class="demo" id="ex1"></div>`)
+    +karte(falle("mir oder mich?","Das Verb entscheidet. <b class=\"r\">helfen, danken, gratulieren, gehören</b>: Wem? <br><b class=\"r\">sehen, fragen, besuchen, loben</b>: Wen?")),
+    init(){stepper($("#ex1"),["Tom schreibt seiner Tante eine Postkarte.","Wer schreibt? Tom <span class=\"note\">Subjekt</span>","Wem schreibt Tom? seiner Tante <span class=\"note\">Dativobjekt</span>","Wen oder was schreibt Tom? eine Postkarte <span class=\"note\">Akkusativobjekt</span>"])}},
+  adverbiale:{h:()=>karte(`<h3>Adverbiale nennen die Umstände</h3>`,tab(["Adverbiale","Frage","Beispiel"],[["<b>Zeit</b>","Wann? Wie lange? Wie oft?","am Abend, seit Montag"],["<b>Ort</b>","Wo? Wohin? Woher?","im Garten, nach Rom"],["<b>Art und Weise</b>","Wie?","langsam, mit viel Mut"],["<b>Grund</b>","Warum? Weshalb?","wegen des Regens, vor Freude"]]),glieder(SAETZE[6]),`<p class="small">Warum bleibt die Klasse dort? Wegen des Regens. Wo bleibt sie? Im Schulhaus.</p>`)
+    +karte(falle("Objekt oder Adverbiale?","Nea wartet <b>auf dem Hof</b>. Wo? Adverbiale des Ortes.<br>Nea sieht <b>den Hof</b>. Wen oder was? Akkusativobjekt. Die Frage entscheidet!"))},
+  nebensatz:{h:()=>karte(`<h3>Hauptsatz und Nebensatz</h3>`,zugBild(["Wir","bleiben","drinnen"],1),zugBild(["weil","es","stark","regnet"],3),merk("Im Hauptsatz fährt die Lok auf Platz 2, im Nebensatz ganz hinten."),`<p>Ein Nebensatz kann nicht allein stehen. Dazwischen steht ein <b>Komma</b>. Er darf auch vorn stehen: „Weil es stark regnet, bleiben wir drinnen.“</p>`)
+    +karte(`<h3>Drei Satzarten</h3>`,tab(["Satzart","Zeichen","Beispiel"],[["<b>Aussagesatz</b>",".","Der Bus kommt."],["<b>Fragesatz</b>","?","Kommt der Bus? Wann kommt er?"],["<b>Aufforderungssatz</b>","!","Komm bitte!"]]))},
+  wortbau:{h:()=>karte(`<h3>Familie oder Feld?</h3>`,meta([["👨‍👩‍👧","Wortfamilie: gleicher Stamm","<b>fahr</b>en, die <b>Fahr</b>t, der <b>Fahr</b>er, die Vor<b>fahr</b>t"],["🌾","Wortfeld: ähnliche Bedeutung","gehen, schleichen, schlendern, rennen"]]))
+    +karte(`<h3>Neue Wörter bauen</h3>`,tab(["Wie?","Beispiel"],[["<b>Zusammensetzung</b>","das Haus + die Tür = <b>die</b> Haustür"],["<b>Ableitung</b>","<b>ver</b>-kaufen, Freund-<b>lich</b>, Frei-<b>heit</b>"]]),`<p>Bei Zusammensetzungen steht das <b>Grundwort</b> hinten. Es bestimmt den Artikel.</p>`)},
+  detektiv:{h:()=>karte(`<h3>Tom braucht deine Hilfe</h3>`,`<p>Tom hat über Grammatik geredet und jedes Mal steckt ein Fehler drin. Denk an diese Fallen:</p>`,meta([["1️⃣","Subjekt","steht nicht immer vorn"],["2️⃣","Prädikat","kann zwei Teile haben"],["3️⃣","als und wie","Unterschied oder gleich?"],["4️⃣","Nebensatz","Verb ans Ende"]]))}
+};
+
+/* ================= Chats ================= */
+const CHATS=[
+ {name:"Mir oder mich",title:"Ben",sub:"online",ava:"B",lines:[
+  {w:"Ben",t:"Heißt es „Hilf mich“ oder „Hilf mir“? 🤔"},
+  {t:"Frag nach: ___ hilfst du?",a:["Wem"],o:["Wem","Wen","Wer"],ex:"Bei „helfen“ fragt man: Wem?"},
+  {t:"Das ist der ___.",a:["Dativ"],o:["Dativ","Akkusativ","Nominativ"],ex:"Wem? = Dativ, der 3. Fall."},
+  {t:"Also heißt es: Hilf ___!",a:["mir"],o:["mir","mich","ich"],ex:"Dativ von ich: mir."},
+  {w:"Ben",t:"Danke, du hast MIR geholfen 😄"}]},
+ {name:"Umstellprobe",title:"Mia",sub:"online",ava:"M",lines:[
+  {w:"Mia",t:"Wie viele Satzglieder hat „Der kleine Hund schläft im Korb“?"},
+  {t:"Mach die ___.",a:["Umstellprobe"],o:["Umstellprobe","Artikelprobe","Kostprobe"],ex:"Was beim Umstellen zusammenbleibt, ist ein Satzglied."},
+  {t:"Im Korb ___ der kleine Hund.",a:["schläft"],o:["schläft","Hund","kleine"],ex:"Die Lok, das gebeugte Verb, bleibt auf Platz 2."},
+  {t:"Also sind es ___ Satzglieder.",a:["drei"],o:["drei","sechs","zwei"],ex:"Der kleine Hund | schläft | im Korb."},
+  {w:"Mia",t:"Ich hatte die Wörter gezählt 🙈"}]},
+ {name:"weil",title:"Klasse 5 💬",sub:"Lena, Tom, du",ava:"5",lines:[
+  {w:"Tom",t:"Ich komme später, weil ich habe noch Training."},
+  {w:"Lena",t:"Da stimmt was nicht, aber was?"},
+  {t:"„weil“ leitet einen ___ ein.",a:["Nebensatz"],o:["Nebensatz","Hauptsatz","Fragesatz"],ex:"weil, dass, wenn, obwohl: Nebensatz."},
+  {t:"Dort steht das gebeugte Verb am ___.",a:["Ende"],o:["Ende","Anfang","Rand"],ex:"Im Nebensatz fährt die Lok hinten."},
+  {t:"Richtig: … weil ich noch Training ___.",a:["habe"],o:["habe","haben","hat"],ex:"habe rutscht ans Ende."},
+  {w:"Tom",t:"Ich komme später, weil ich noch Training habe. Passt! 👍"}]},
+ {name:"Zeitformen",title:"Lena",sub:"online",ava:"L",lines:[
+  {w:"Lena",t:"Ich soll meine Geschichte im Präteritum schreiben. Ist „ich bin gerannt“ okay?"},
+  {t:"Nein, das ist ___.",a:["Perfekt"],o:["Perfekt","Futur","Präsens"],ex:"bin + Partizip II = Perfekt."},
+  {t:"Im Präteritum heißt es: Ich ___.",a:["rannte"],o:["rannte","renne","war gerannt"],ex:"rennen – rannte – gerannt."},
+  {t:"Und was noch davor war, steht im ___.",a:["Plusquamperfekt"],o:["Plusquamperfekt","Futur","Präsens"],ex:"hatte oder war + Partizip II."},
+  {w:"Lena",t:"Super, dann bessere ich das aus ✏️"}]}
+];
+
+/* ================= Satz-Labor (Entdecken) ================= */
+function labor(){let n=0,ord,q=false,sel=0;const neu=()=>{ord=SAETZE[n].g.map((_,i)=>i);q=false;sel=0};neu();
+  app.innerHTML=`${backBar()}<div><span class="eyebrow">Entdecken</span><h2>Satz-Labor</h2><p class="small" style="margin-top:4px">Tippe ein Satzglied an und sieh, wie man danach fragt.</p></div>
+    <section class="panel"><div id="lz"></div><div class="tipt" id="lt" role="status"></div>
+      <div class="duo"><button class="ghost" type="button" id="lv">${I.tausch}<span>Nach vorn</span></button><button class="ghost" type="button" id="lf"><span></span></button></div>
+      <button class="go" type="button" id="ln">Nächster Satz</button></section>
+    <section class="panel"><h3>Farben</h3><div class="leg"><span class="rS">Subjekt</span><span class="rP">Prädikat</span><span class="rD">Dativobjekt</span><span class="rA">Akkusativobjekt</span><span class="rX">Adverbiale</span></div>
+      ${tab(["Satzglied","Frage"],[["Subjekt","Wer oder was?"],["Prädikat","Was tut jemand?"],["Dativobjekt","Wem?"],["Akkusativobjekt","Wen oder was?"],["Adverbiale","Wann? Wo? Wie? Warum?"]])}</section>`;
+  const draw=()=>{const s=SAETZE[n];$("#lz").innerHTML=`<div class="zug">${ord.map((i,k)=>`<button type="button" class="bst ${FARBE[s.g[i][1]]} ${i===sel?"an":""}" data-i="${i}">${k?s.g[i][0]:gross(s.g[i][0])}</button>`).join("")}${s.p2?`<span class="bst rP">${s.p2}</span>`:""}<span class="bst fix">${q?"?":"."}</span></div>`;
+    $("#lt").innerHTML=`<b>${ROLLE[s.g[sel][1]]}</b><br>${frage(s,sel)} <b>${s.g[sel][0]}${s.g[sel][1]==="P"&&s.p2?" … "+s.p2:""}</b>`;$("#lv").disabled=sel===1;$("#lf").firstElementChild.textContent=q?"Zurück zur Aussage":"Als Frage";
+    $("#lz").querySelectorAll("button").forEach(b=>b.onclick=()=>{sel=+b.dataset.i;sfxPop();draw()})};
+  $("#lv").onclick=()=>{q=false;ord=vorn(SAETZE[n],sel);sfxPop();draw()};
+  $("#lf").onclick=()=>{q=!q;const g=SAETZE[n].g.map((_,i)=>i);ord=q?[1,0,...g.slice(2)]:g;sfxPop();draw()};
+  $("#ln").onclick=()=>{n=(n+1)%SAETZE.length;neu();draw()};$("#cbk").onclick=home;draw();scrollTo(0,0)}
+
+/* ================= Kapitel ================= */
+const BLITZ_W=[["FREUDE","Nomen"],["GLÜCK","Nomen"],["TISCH","Nomen"],["IDEE","Nomen"],["LACHT","Verb"],["RANNTE","Verb"],["SCHLIEF","Verb"],["DENKT","Verb"],["FLOG","Verb"],["MUTIG","Adjektiv"],["KALT","Adjektiv"],["LEISE","Adjektiv"],["DUNKEL","Adjektiv"],["HUNGRIG","Adjektiv"],
+  ["ICH","Pronomen"],["MEIN","Pronomen"],["WIR","Pronomen"],["UNSER","Pronomen"],["UNTER","Präposition"],["NEBEN","Präposition"],["MIT","Präposition"],["ZWISCHEN","Präposition"],["WEIL","Konjunktion"],["UND","Konjunktion"],["OBWOHL","Konjunktion"],["ABER","Konjunktion"]];
+const BW=["Nomen","Verb","Adjektiv","Pronomen","Präposition","Konjunktion"];
+const CH=[
+  {id:"nomen",t:"Nomen und Artikel",d:"Artikelprobe, Geschlecht, Einzahl und Mehrzahl",ico:"der",n:9,types:["nProbe","nGenus","nPlural","nPlWahl","nArt","mN","mA"]},
+  {id:"faelle",t:"Die vier Fälle",d:"Wer? Wessen? Wem? Wen?",ico:"Wem",n:9,types:["fFall","fFall","fFrage","fName","fEin","fEin"]},
+  {id:"verben",t:"Verben: Grundform und Personalform",d:"laufen, du läufst, gelaufen",ico:"-en",n:9,types:["vGrund","vPers","vPers","vDu","vArt","vHilf","mV"]},
+  {id:"zeiten",t:"Die Zeitformen",d:"Vom Plusquamperfekt bis zum Futur",ico:"uhr",n:10,types:["zWelche","zWelche","zSetze","zSetze","zPraet","zPraet","zPart","zVorher"]},
+  {id:"adjektive",t:"Adjektive steigern",d:"gut, besser, am besten, dazu als und wie",ico:"-er",n:9,types:["aKomp","aSup","aStufe","aAls","aAls","aNicht","mJ"]},
+  {id:"pronomen",t:"Pronomen",d:"er, ihm, sein: Stellvertreter und Besitzanzeiger",ico:"sie",n:9,types:["pPers","pPers","pPoss","pPoss","pArt","mP","mO"]},
+  {id:"kleine",t:"Konjunktionen und Präpositionen",d:"Kleine Wörter mit großer Wirkung",ico:"und",n:9,types:["kKonj","kKonj","kPraep","kPraep","mK","mR"]},
+  {id:"sortieren",t:"Wortarten-Sortiermaschine",d:"Alle Wortarten gemischt",ico:"ABC",n:8,types:["sort1","sort2","wEins","wEins","wEins"]},
+  {id:"umstellen",t:"Der Satz-Zug: Satzglieder finden",d:"Umstellen, zerschneiden, weglassen, ersetzen",ico:"tausch",n:10,types:["uCut","uCut","uVorn","uVorn","uFrage","uZahl","uWeg","uErsatz"]},
+  {id:"sp",t:"Subjekt und Prädikat",d:"Wer oder was? Und was tut es?",ico:"S P",n:9,types:["spBest","spFind","spTeil","spWer","spWer"]},
+  {id:"objekte",t:"Dativ- und Akkusativobjekt",d:"Wem? Wen oder was?",ico:"mir",n:9,types:["oBest","oBest","oFind","oFrage","oBau"]},
+  {id:"adverbiale",t:"Adverbiale",d:"Wann? Wo? Wie? Warum?",ico:"Wo",n:9,types:["advBest","advBest","advFind","advFrage","advErw"]},
+  {id:"nebensatz",t:"Hauptsatz und Nebensatz",d:"Satzarten und wo das Verb steht",ico:"weil",n:9,types:["hArt","hArt","hNeben","hVerb","hBau","hBau","hWas"]},
+  {id:"wortbau",t:"Wörter bauen",d:"Wortfamilie, Wortfeld, Zusammensetzung, Ableitung",ico:"A+B",n:9,types:["bFam","bFeld","bKomp","bKomp","bAbl"]},
+  {id:"detektiv",t:"Fehler-Detektivin",d:"Tom hat sich vertan. Findest du den Fehler?",ico:"search",n:8,types:["dTom"]},
+  {id:"chat",t:"Erklär-Chat",d:"Deine Freunde fragen, du erklärst",ico:"chat",chat:true},
+  {id:"blitz",t:"Blitz: Wortarten",d:"60 Sekunden, so viele wie möglich",ico:"bolt",blitz:{st:[10,18,26],txt:"60 Sekunden: Tippe zu jedem Wort die Wortart an, so schnell du kannst.",
+    gen(){const w=pick(BLITZ_W);return mc({q:"Welche Wortart?",show:`<div class="sortw">${w[0]}</div>`,opts:BW.map(h=>({h,ok:h===w[1]})),g2:true,ex:"",kurz:`${w[0]}: ${w[1]}`})}}},
+  {id:"probe",t:"Probe-GLN",d:"20 Aufgaben aus allen Kapiteln, ohne Tipps",ico:"✓",n:20,test:true,types:["nProbe","nPlural","fFall","fEin","vPers","vDu","zWelche","zSetze","zPraet","aKomp","aAls","pArt","kKonj","wEins","sort1","uCut","uVorn","spWer","oBest","advBest","hNeben","hBau","bKomp"]}
+];
+lwPfad({fach:"de",ch:CH,learn:LEARN,tasks:T,topic:TOPIC,chats:CHATS,people:{Lena:"#E0567A",Tom:"#2F80ED",Mia:"#8B4FE0",Ben:"#E07B12"},figur:loki,cheer:"Super, du bist eine Grammatik-Meisterin!",
+  hero:{eyebrow:"Wortarten und Satzglieder",h:"Der Satz ist ein Zug",p:"Loki zieht den Satz: Das Verb ist die Lok, die Satzglieder sind die Waggons. Erst die Wörter, dann der ganze Zug."},
+  entdecken:{id:"labor",t:"Satz-Labor",d:"Sätze umstellen und nach jedem Satzglied fragen",ico:"labor",run:labor}});
+</script>
+</body></html>

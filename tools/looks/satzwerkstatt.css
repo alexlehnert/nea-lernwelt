@@ -1,0 +1,5 @@
+/* @kit */
+/* Satzwerkstatt: baut auf lernwelt-heft.css auf, hier nur die Fach-Farbe. */
+:root:root:root{--lw-c:var(--lw-de); --lw-cd:var(--lw-de-d); --lw-cs:var(--lw-de-s)}
+.go{width:auto}
+.go:disabled{opacity:.5}

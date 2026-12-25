@@ -18,10 +18,11 @@ Fächer und Hefte stehen in [`hefte.js`](hefte.js).
 | Englisch | English trainer | `englisch.html` |
 | Mathe | Rechenheft | `rechenheft.html` |
 | Mathe | Terme verstehen | `terme.html` |
-| Mathe | Potenz-Quiz (2er- und 10er-Potenzen bis 20) | `potenzen.html` |
+| Mathe | Potenz-Quiz (2er- und 10er-Potenzen bis 20, Quadratzahlen bis 20²) | `potenzen.html` |
 | Mathe | Rechengesetze der Addition (Kommutativ-, Assoziativgesetz, neutrales Element) | `rechengesetze.html` |
 | Mathe | Klammer-Profi (GLN-Vorbereitung: Plus-/Minusklammer, Umstellen, Punkt vor Strich, Ausmultiplizieren, Ausklammern mit Faktor 1, Quadrat und verstecktem Faktor, Fehler finden, Regeln in Worten, Probe-GLN) | `klammern.html` |
 | Mathe | Die Länge (Einheiten-Treppe km–µm, Film, Labor, Probe-Test) | `laenge.html` |
+| Mathe | Masse, Zeit und Geld (Umrechnen, Zeitspannen, Kommaschreibweise, Verteilen/Messen, Sachaufgaben, Probe-GLN) | `groessen.html` |
 | Englisch | Simple Present (Lernpfad, Übungen, Probe-Arbeit) | `simplepresent.html` |
 | Biologie | Zellen-Expedition | `bio-expedition.html` |
 | Biologie | Mikroskopier-Führerschein | `mikroskop.html` (Umleitung auf `bio-expedition.html`, siehe `vercel.json`) |
@@ -33,6 +34,8 @@ Fächer und Hefte stehen in [`hefte.js`](hefte.js).
 | Musik | Glockenspiel (frei spielbar, ganzer Bildschirm) | `glockenspiel.html` |
 | Ethik | Gemeinsam stark (Thema Gewalt: erkennen, fair streiten, Hilfe holen) | `gewalt.html` |
 | Deutsch | Bildergeschichte (Lernpfad zum Erzählen nach Bildern, Comics in `bilder/bg/`, gezeichnet mit `tools/bildergeschichte_comics.py`) | `bildergeschichte.html` |
+| Deutsch | Satzwerkstatt (Wortarten, Fälle, Zeitformen, Satzglieder mit Umstellprobe, Nebensatz, Wortbau, Probe-GLN) | `satzwerkstatt.html` |
+| Deutsch | Rechtschreib-Werkstatt (Strategien, s-Laut, Vokallänge, Groß/klein, Kommas, wörtliche Rede, Hör-Diktat, Probe-GLN) | `rechtschreibung.html` |
 
 **Grundschule, Klasse 3 (Rubie)**
 

@@ -164,12 +164,15 @@ function w999(n,end,lead){const h=Math.floor(n/100),r=n%100;return (h?(h===1?(le
 function words(n){n=+n;if(n===0)return "null";const m=Math.floor(n/1e6),th=Math.floor(n/1000)%1000,r=n%1000,out=[];
   if(m)out.push(m===1?"eine Million":w999(m,false)+" Millionen");
   let s="";if(th)s+=th===1?"tausend":w999(th,false)+"tausend";if(r)s+=w999(r,true,!!(m||th));if(s)out.push(s);return out.join(" ")}
-const spoken=f=>f.b===10?NAME[f.n]:words(f.v);                 // wie man die Zahl ausspricht
-const sayPow=f=>`${f.b===2?"zwei":"zehn"} hoch ${ONES[f.n]}`;
+const spoken=f=>f.b===10&&!f.q?NAME[f.n]:words(f.v);                 // wie man die Zahl ausspricht
+const sayPow=f=>f.q?`${words(f.b)} zum Quadrat`:`${f.b===2?"zwei":"zehn"} hoch ${words(f.n)}`;
 const sayFact=f=>`${sayPow(f)} ist ${spoken(f)}`;
 
-/* Alle 42 Potenzen */
+/* Alle 42 Potenzen, dazu die Quadratzahlen 1² bis 20² (q: true, b = Grundzahl, n = 2) */
 const F=[];[2,10].forEach(b=>{for(let n=0;n<=MAXN;n++)F.push({b,n,id:b+"-"+n,v:val(b,n)})});
+const Q=[];for(let k=1;k<=MAXN;k++)Q.push({q:true,b:k,n:2,id:"q-"+k,v:String(k*k)});
+const ALLE=F.concat(Q),byId=id=>ALLE.find(f=>f.id===id);
+const name10=f=>!f.q&&f.b===10&&f.n>=3;                       // Zehnerpotenzen mit eigenem Namen
 const fact=(b,n)=>F.find(f=>f.b===b&&f.n===n);
 
 /* ================= Zustand ================= */
@@ -177,7 +180,7 @@ const KEY="potenz-quiz-v1";
 const DEF={m:{},best:{},ton:true,rate:.9,taf:2};
 let S=load();
 const dots=f=>S.m[f.id]||0;
-const sureCount=()=>F.filter(f=>dots(f)>=3).length;
+const sureCount=()=>ALLE.filter(f=>dots(f)>=3).length;
 
 /* ================= Vorlesen (Sprachausgabe des Geräts) ================= */
 const TTS={ok:"speechSynthesis" in window&&"SpeechSynthesisUtterance" in window,v:null,run:0};
@@ -215,6 +218,8 @@ function near(f,deltas,k,lo){lo=lo==null?0:lo;const out=[];
 const D1=()=>shuffle([-1,1]).concat(shuffle([-2,2]),shuffle([-3,3]));
 const D3=()=>shuffle([-3,3]).concat(shuffle([-1,1]),shuffle([-2,2,-6,6]));
 const isLong=f=>f.v.length>12;
+/* Falsche Antworten bei Quadratzahlen: die Nachbarn */
+const qOpts=(f,h)=>shuffle([f,...shuffle(Q.filter(k=>k!==f&&Math.abs(k.b-f.b)<=3)).slice(0,3)]).map(k=>({h:h(k),ok:k===f}));
 
 const T={
   /* 2ⁿ = ? eintippen */
@@ -234,6 +239,12 @@ const T={
   /* Name → Zahl auswählen */
   nameNum(f){const ns=near(f,D3(),3,3);const o=shuffle([f.n,...ns]).map(n=>({h:fmt(val(10,n)),ok:n===f.n}));
     return {f,kind:"mc",q:"Welche Zahl ist das?",show:`<div class="eq"><span class="nm">„${NAME[f.n]}“</span></div>`,opts:o,cls:f.n+3>12||ns.some(n=>n>12)?"long":""}},
+  /* Quadratzahlen: k² = ? eintippen, Zahl → Grundzahl, auswählen, hören */
+  qVal(f){return {f,kind:"kp",q:"Wie viel ist das?",show:`<div class="eq">${pw(f.b,2)}<span>=</span><span class="slot" id="slot">?</span></div><p class="sub">${f.b} · ${f.b}</p>`,ans:f.v,max:4}},
+  qGrund(f){return {f,kind:"kp",q:"Welche Zahl wurde quadriert?",show:`<div class="eq"><span class="num">${f.v}</span><span>=</span><span class="num"><span class="slot" id="slot">?</span><sup>2</sup></span></div>`,ans:String(f.b),max:2}},
+  qPick(f){return {f,kind:"mc",q:"Welche Zahl ist richtig?",show:`<div class="eq">${pw(f.b,2)}</div>`,opts:qOpts(f,k=>k.v),g2:true}},
+  qHear(f){return {f,kind:"mc",q:"Hör zu: Welche Quadratzahl ist das?",audio:sayPow(f),show:"",opts:qOpts(f,k=>k.v),g2:true}},
+  qHearPow(f){return {f,kind:"mc",q:"Von welcher Zahl ist das das Quadrat?",audio:spoken(f),show:"",opts:qOpts(f,k=>pw(k.b,2)),g2:true}},
   /* Hören: Zahl hören → Potenz wählen */
   hearPow(f){const ns=near(f,f.b===10?D3():D1(),3);const o=shuffle([f.n,...ns]).map(n=>({h:pw(f.b,n),ok:n===f.n,cls:"pw"}));
     return {f,kind:"mc",q:"Welche Potenz hörst du?",audio:spoken(f),show:"",opts:o,g2:true}},
@@ -244,6 +255,7 @@ const T={
 /* Welche Aufgabenarten zu welcher Potenz passen */
 function typesFor(f,ch){
   const hear=TTS.ok&&S.ton;
+  if(f.q)return ["qVal","qVal","qGrund","qPick"].concat(hear?["qHear","qHearPow"]:[]);
   if(ch==="zwei1")return f.n>=2?["val","val","exp","pick","dbl"]:["val","exp","pick"];
   if(ch==="zwei2")return ["val","exp","pick","pick","dbl"];
   if(ch==="zehn")return ["pick","exp","exp"];
@@ -260,22 +272,24 @@ const CH=[
   {id:"zehn",t:"10er-Potenzen bis 10²⁰",d:"Eine 1 und ganz viele Nullen",ico:"10",pool:F.filter(f=>f.b===10),n:10},
   {id:"namen",t:"Namen der großen Zahlen",d:"Tausend, Million, Milliarde, Billion, Billiarde, Trillion",ico:"Mio",pool:F.filter(f=>f.b===10&&f.n>=3),n:10},
   {id:"hoeren",t:"Hör-Quiz",d:"Hör dir die Zahl an und finde die passende Potenz",ico:"ear",pool:F,n:10},
-  {id:"mix",t:"Großer Mix",d:"Alle 42 Potenzen durcheinander",ico:"mix",pool:F,n:15}
+  {id:"quadrat",t:"Quadratzahlen bis 20²",d:"Von 1² = 1 bis 20² = 400, zum Auswendiglernen",ico:"x²",pool:Q,n:10},
+  {id:"mix",t:"Großer Mix",d:"Alle Potenzen und Quadratzahlen durcheinander",ico:"mix",pool:ALLE,n:15}
 ];
 const chOf=id=>CH.find(c=>c.id===id);
 const stars=c=>S.best[c.id]||0;
 
 /* ================= Startseite ================= */
-function cellsHTML(b){return `<div class="grid">${F.filter(f=>f.b===b).map(f=>{const d=dots(f);return `<button class="cell s${d}" data-f="${f.id}" aria-label="${f.b} hoch ${f.n}, ${d} von 3 Punkten"><span>${f.n}</span><span class="d">${[1,2,3].map(i=>`<i class="${d>=i?"on":""}"></i>`).join("")}</span></button>`}).join("")}</div>`}
+function cellsHTML(b){return `<div class="grid">${(b==="q"?Q:F.filter(f=>f.b===b)).map(f=>{const d=dots(f);return `<button class="cell s${d}" data-f="${f.id}" aria-label="${f.b} hoch ${f.n}, ${d} von 3 Punkten"><span>${f.q?f.b:f.n}</span><span class="d">${[1,2,3].map(i=>`<i class="${d>=i?"on":""}"></i>`).join("")}</span></button>`}).join("")}</div>`}
 function home(){hush();R=null;
   const s=sureCount();
   app.innerHTML=`
   <section class="panel">
-    <div class="sure"><h2 style="font-size:1.35rem">Sitzt schon</h2><span><b>${s}</b> <span class="small">von 42</span></span></div>
-    <div class="bar"><i style="width:${s/42*100}%"></i></div>
+    <div class="sure"><h2 style="font-size:1.35rem">Sitzt schon</h2><span><b>${s}</b> <span class="small">von ${ALLE.length}</span></span></div>
+    <div class="bar"><i style="width:${s/ALLE.length*100}%"></i></div>
     <p class="small">Jede Potenz braucht 3 grüne Punkte: dreimal hintereinander richtig. Ein Fehler setzt sie auf null. Tipp ein Feld an, um es zu hören.</p>
     <div class="glbl">2er-Potenzen · Hochzahl 0 bis 20</div>${cellsHTML(2)}
     <div class="glbl">10er-Potenzen · Hochzahl 0 bis 20</div>${cellsHTML(10)}
+    <div class="glbl">Quadratzahlen · 1² bis 20²</div>${cellsHTML("q")}
   </section>
   <div class="stations">${CH.map((c,k)=>{const b=stars(c);const ico=I[c.ico]||`<span>${c.ico}</span>`;
     return `<button class="st" data-ch="${c.id}"><span class="ico">${ico}</span><span class="grow"><span class="n">Kapitel ${k+1}</span><h3>${c.t}</h3><p>${c.d}</p><span class="stars" aria-label="${b} von 3 Sternen">${[0,1,2].map(i=>I.star(i<b)).join("")}</span></span></button>`}).join("")}
@@ -289,7 +303,7 @@ function home(){hush();R=null;
   </section>`;
   app.querySelectorAll(".st[data-ch]").forEach(b=>b.onclick=()=>startRound(b.dataset.ch));
   $("#taf").onclick=tafel;
-  app.querySelectorAll(".cell").forEach(b=>b.onclick=()=>{const f=F.find(x=>x.id===b.dataset.f);toast(`${f.b}<sup>${f.n}</sup> = ${fmt(f.v)}${f.b===10&&f.n>=3?" · "+NAME[f.n]:""}`);speak(sayFact(f))});
+  app.querySelectorAll(".cell").forEach(b=>b.onclick=()=>{const f=byId(b.dataset.f);toast(`${f.b}<sup>${f.n}</sup> = ${fmt(f.v)}${name10(f)?" · "+NAME[f.n]:""}`);speak(sayFact(f))});
   app.querySelectorAll("[data-ton]").forEach(b=>b.onclick=()=>{S.ton=b.dataset.ton==="true";save();home();if(S.ton)speak("Vorlesen ist an.")});
   app.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{S.rate=+b.dataset.rate;save();app.querySelectorAll("[data-rate]").forEach(x=>x.setAttribute("aria-pressed",x===b));speak(sayFact(fact(2,10)))});
   scrollTo(0,0)}
@@ -334,8 +348,14 @@ document.addEventListener("keydown",e=>{if(!R||R.locked||e.metaKey||e.ctrlKey||e
   if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==="Backspace")key("del");else if(e.key==="Enter"){e.preventDefault();key("ok")}else return});
 function check(){const t=R.tasks[R.i];const ok=R.typed===t.ans;const sl=$("#slot");sl.classList.add(ok?"ok":"bad");
   $(".kp").querySelectorAll("button").forEach(b=>b.disabled=true);done(ok,R.typed)}
+/* Merktipp zur Quadratzahl: auswendig, mit dem Weg von der Nachbarzahl oder über die Zehn */
+function qTip(f){const k=f.b;if(k===1)return "1 · 1 = 1.";if(k===10)return "10 · 10 = 100.";if(k===20)return "2 · 2 = 4, dazu zwei Nullen: 400.";
+  if(k===15)return "15 · 15 = 225. Trick: 1 · 2 = 2, dann 25 anhängen.";
+  if(k>10)return `${k} · ${k} = ${k} · 10 + ${k} · ${k-10} = ${k*10} + ${k*(k-10)} = ${k*k}.`;
+  return `${k} · ${k} = ${k*k}. Von ${k-1}² = ${(k-1)*(k-1)} kommst du mit + ${k-1} + ${k} dorthin.`}
 /* Merktipp zur Potenz */
 function tip(f){
+  if(f.q)return qTip(f);
   if(f.n===0)return "Hoch 0 ist immer 1.";
   if(f.b===2){if(f.n===1)return "Hoch 1 ist die Zahl selbst: 2¹ = 2.";
     let s=`Verdoppeln: ${fmt(val(2,f.n-1))} · 2 = ${fmt(f.v)}.`;
@@ -356,7 +376,7 @@ function done(ok,typed){if(R.locked)return;R.locked=true;const t=R.tasks[R.i],f=
   const fb=document.createElement("div");fb.className="fb "+(ok?"ok":"bad");fb.setAttribute("role","status");
   fb.innerHTML=`<strong>${ok?pick(["Richtig!","Super!","Genau!","Klasse!","Stark!"]):"Nicht ganz"}</strong>
     <div class="big num ${isLong(f)?"long":""}">${f.b}<sup>${f.n}</sup> = ${fmt(f.v)}</div>
-    ${f.b===10&&f.n>=3?`<div class="nm">„${NAME[f.n]}“</div>`:""}
+    ${name10(f)?`<div class="nm">„${NAME[f.n]}“</div>`:""}
     ${!ok&&typed?`<p>Du hast ${t.group?fmt(typed):typed} getippt.</p>`:""}
     <p>${tip(f)}</p>
     <p class="small">${ok?(d>=3?"Diese Potenz sitzt: 3 grüne Punkte!":`Noch ${3-d}-mal richtig, dann sitzt sie.`):"Die Punkte für diese Potenz starten wieder bei null."}</p>`;
@@ -372,35 +392,35 @@ function endRound(){hush();const n=R.n,ok=R.ok,q=ok/n;const st=q>=.9?3:q>=.7?2:q
   const cheer=["Dranbleiben, das wird!","Gut gemacht!","Stark!","Super, alles im Kopf!"][st];
   const miss=R.miss;
   app.innerHTML=`<section class="result"><h2>${cheer}</h2><div class="bigstars">${[0,1,2].map(i=>I.star(i<st).replace("<svg",`<svg class="s${i+1}"`)).join("")}</div>
-    <p class="lead"><b>${ok} von ${n}</b> richtig · <b>${sureCount()} von 42</b> Potenzen sitzen</p>
-    ${miss.length?`<div class="panel missed"><b>Das übst du noch einmal:</b><ul>${miss.map(f=>`<li><button class="hrow" data-f="${f.id}"><span class="p">${f.b}<sup>${f.n}</sup></span><span class="v">${fmt(f.v)}${f.b===10&&f.n>=3?`<small>${NAME[f.n]}</small>`:""}</span>${TTS.ok?I.spk:"<span></span>"}</button></li>`).join("")}</ul></div>`:""}
+    <p class="lead"><b>${ok} von ${n}</b> richtig · <b>${sureCount()} von ${ALLE.length}</b> sitzen</p>
+    ${miss.length?`<div class="panel missed"><b>Das übst du noch einmal:</b><ul>${miss.map(f=>`<li><button class="hrow" data-f="${f.id}"><span class="p">${f.b}<sup>${f.n}</sup></span><span class="v">${fmt(f.v)}${name10(f)?`<small>${NAME[f.n]}</small>`:""}</span>${TTS.ok?I.spk:"<span></span>"}</button></li>`).join("")}</ul></div>`:""}
     <button class="go" id="again">Nochmal üben</button>
     ${nxt&&st>=2?`<button class="ghost" id="nx">Weiter: ${nxt.t}</button>`:""}
     <button class="ghost" id="hm">Alle Kapitel</button></section>`;
   if(st>=2)beep([523.25,659.25,783.99,1046.5],.2);
   const id=R.id;R=null;
   $("#again").onclick=()=>startRound(id);$("#hm").onclick=home;if($("#nx"))$("#nx").onclick=()=>startRound(nxt.id);
-  app.querySelectorAll(".missed .hrow").forEach(b=>b.onclick=()=>speak(sayFact(F.find(x=>x.id===b.dataset.f))));
+  app.querySelectorAll(".missed .hrow").forEach(b=>b.onclick=()=>speak(sayFact(byId(b.dataset.f))));
   scrollTo(0,0)}
 
 /* ================= Hörtafel ================= */
 let TAF=false;
-function tafel(){hush();R=null;TAF=false;const b=S.taf===10?10:2;
+function tafel(){hush();R=null;TAF=false;const b=S.taf===10||S.taf==="q"?S.taf:2;
   app.innerHTML=`<div class="chead"><button class="backb" id="cbk">${I.back}Alle Kapitel</button></div>
     <div><span class="eyebrow">Zum Anhören</span><h2>Hörtafel</h2><p class="small" style="margin-top:4px">Tipp eine Zeile an, dann hörst du sie. Oder lass dir alle der Reihe nach vorlesen und sprich leise mit.</p></div>
-    <div class="modes" role="group" aria-label="Potenzen">${[[2,"2er-Potenzen"],[10,"10er-Potenzen"]].map(([v,t])=>`<button data-tb="${v}" aria-pressed="${b===v}">${t}</button>`).join("")}</div>
+    <div class="modes" role="group" aria-label="Potenzen">${[[2,"2er"],[10,"10er"],["q","Quadrat"]].map(([v,t])=>`<button data-tb="${v}" aria-pressed="${b===v}">${t}</button>`).join("")}</div>
     ${TTS.ok?`<button class="go" id="all">${I.play}<span>Alle vorlesen</span></button>`:`<p class="small">Dieser Browser kann leider nicht vorlesen.</p>`}
-    <div class="tafel">${F.filter(f=>f.b===b).map(f=>`<button class="hrow ${b===10&&FAM.some(([e])=>e===f.n)?"fam":""}" data-f="${f.id}"><span class="p">${f.b}<sup>${f.n}</sup></span><span class="v">${fmt(f.v)}<small>${b===10?NAME[f.n]:spoken(f)}</small></span>${TTS.ok?I.spk:"<span></span>"}</button>`).join("")}</div>`;
+    <div class="tafel">${(b==="q"?Q:F.filter(f=>f.b===b)).map(f=>`<button class="hrow ${b===10&&FAM.some(([e])=>e===f.n)?"fam":""}" data-f="${f.id}"><span class="p">${f.b}<sup>${f.n}</sup></span><span class="v">${fmt(f.v)}<small>${b===10?NAME[f.n]:spoken(f)}</small></span>${TTS.ok?I.spk:"<span></span>"}</button>`).join("")}</div>`;
   $("#cbk").onclick=home;
-  app.querySelectorAll("[data-tb]").forEach(x=>x.onclick=()=>{S.taf=+x.dataset.tb;save();tafel()});
+  app.querySelectorAll("[data-tb]").forEach(x=>x.onclick=()=>{S.taf=x.dataset.tb==="q"?"q":+x.dataset.tb;save();tafel()});
   const rows=[...app.querySelectorAll(".tafel .hrow")];
   const mark=el=>{rows.forEach(r=>r.classList.toggle("on",r===el))};
-  rows.forEach(r=>r.onclick=()=>{TAF=false;setAll(false);mark(r);speak(sayFact(F.find(x=>x.id===r.dataset.f)),()=>mark(null))});
+  rows.forEach(r=>r.onclick=()=>{TAF=false;setAll(false);mark(r);speak(sayFact(byId(r.dataset.f)),()=>mark(null))});
   const setAll=on=>{const a=$("#all");if(a)a.innerHTML=(on?I.stop:I.play)+`<span>${on?"Stopp":"Alle vorlesen"}</span>`};
   if($("#all"))$("#all").onclick=()=>{if(TAF){TAF=false;hush();mark(null);setAll(false);return}
     TAF=true;setAll(true);let i=0;
     const next=()=>{if(!TAF||!document.body.contains(rows[0]))return;if(i>=rows.length){TAF=false;mark(null);setAll(false);return}
-      const r=rows[i++];mark(r);r.scrollIntoView({block:"nearest",behavior:"smooth"});speak(sayFact(F.find(x=>x.id===r.dataset.f)),()=>setTimeout(next,350))};
+      const r=rows[i++];mark(r);r.scrollIntoView({block:"nearest",behavior:"smooth"});speak(sayFact(byId(r.dataset.f)),()=>setTimeout(next,350))};
     next()};
   scrollTo(0,0)}
 

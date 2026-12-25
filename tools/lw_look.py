@@ -8,7 +8,8 @@ gemeinsamen Übungs-Bausteine aus lernwelt-kit.css dazu.
 import re, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APPS = {'rechenheft': 'ma', 'terme': 'ma', 'englisch': 'en', 'bio-expedition': 'bio',
-        'pflanzenzelle': 'bio', 'atlas': 'geo', 'noten': 'mu', 'rhythmus': 'mu', 'potenzen': 'ma', 'gewalt': 'eth', 'bundeslaender': 'su', 'planeten': 'mu', 'rechengesetze': 'ma', 'bildergeschichte': 'de', 'lesenhoeren': 'de', 'simplepresent': 'en', 'klammern': 'ma', 'laenge': 'ma', 'nachbarn': 'su'}
+        'pflanzenzelle': 'bio', 'atlas': 'geo', 'noten': 'mu', 'rhythmus': 'mu', 'potenzen': 'ma', 'gewalt': 'eth', 'bundeslaender': 'su', 'planeten': 'mu', 'rechengesetze': 'ma', 'bildergeschichte': 'de', 'lesenhoeren': 'de', 'simplepresent': 'en', 'klammern': 'ma', 'laenge': 'ma', 'nachbarn': 'su',
+        'satzwerkstatt': 'de', 'rechtschreibung': 'de', 'groessen': 'ma'}
 FONTS = '<link rel="stylesheet" href="/fonts/fonts.css">'
 BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
 START, END = '<!--lw-look-->', '<!--/lw-look-->'
