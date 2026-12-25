@@ -1,0 +1,29 @@
+/* @kit */
+/* Wie die Länder-Reise von Anfang an im Lernwelt-Look gebaut: nur die Fach-Farbe setzen. */
+:root:root:root{--lw-c:var(--lw-su); --lw-cd:var(--lw-su-d); --lw-cs:var(--lw-su-s)}
+.go{width:auto}
+.go:disabled{opacity:.5}
+/* Nachbarn-Karte: Meer, andere Länder grau, Deutschland in der Mitte */
+.map{padding:0;overflow:hidden;background:#DCEEFB}
+.map .sea{fill:#DCEEFB}
+.map .ctx{fill:#ECEAE4;stroke:var(--lw-card);stroke-width:1;pointer-events:none}
+.map .de{fill:color-mix(in srgb,var(--lw-c) 30%,var(--lw-card));stroke:var(--lw-card);stroke-width:1.4;pointer-events:none}
+.map .de.on{fill:var(--lw-c)}
+.map .ld{fill:var(--lw-cs);stroke:var(--lw-card);stroke-width:1.2}
+.map .sealbl{font:italic 600 11px var(--lw-f-b);fill:#3B82B6;pointer-events:none;letter-spacing:.06em}
+.map .delbl{font:700 12px var(--lw-f-d);fill:var(--lw-ink);pointer-events:none;letter-spacing:.06em;opacity:.75}
+.map .nlbl{font:700 11.5px var(--lw-f-d);fill:var(--lw-ink);paint-order:stroke;stroke:var(--lw-cs);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.map .nlbl.hl{fill:#fff;stroke:var(--lw-c)}
+.map .clbl{font:700 10.5px var(--lw-f-b);fill:var(--lw-ink);paint-order:stroke;stroke:var(--lw-card);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.map .city.ov{fill:#E11D48;stroke:var(--lw-card);stroke-width:1.4;pointer-events:none}
+.map .rose text{font:700 11px var(--lw-f-b);fill:var(--lw-ink)}
+.map .rose path{fill:var(--lw-ink)}
+.map .lbl{font-size:14px}
+.dirs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dirs .opt{min-height:72px!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .map .sea{fill:#0F2A3D}:root:not([data-theme="light"]) .map{background:#0F2A3D}:root:not([data-theme="light"]) .map .ctx{fill:#2A2A33;stroke:#1d1d24}:root:not([data-theme="light"]) .map .sealbl{fill:#7DB8E0}}
+:root[data-theme="dark"] .map .sea{fill:#0F2A3D}:root[data-theme="dark"] .map{background:#0F2A3D}:root[data-theme="dark"] .map .ctx{fill:#2A2A33;stroke:#1d1d24}:root[data-theme="dark"] .map .sealbl{fill:#7DB8E0}
+.caps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.caps li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--lw-line)}
+.caps li:last-child{border-bottom:0}
+.caps b{color:var(--lw-c)}

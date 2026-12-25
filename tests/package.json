@@ -1,0 +1,6 @@
+{
+  "name": "nea-lernwelt-tests",
+  "private": true,
+  "scripts": { "test": "node --test --test-concurrency=1" },
+  "devDependencies": { "playwright": "1.63.0" }
+}

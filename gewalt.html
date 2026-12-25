@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset=utf8><script src="/api/config"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="/sync.js"></script><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Lernwelt"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#5B3FE6"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="de"><head><meta charset=utf8><script src="/api/config"></script><script src="/vendor/supabase-js-2.121.0.js"></script><script src="/sync.js"></script><script src="/lernwelt-basis.js"></script><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Lernwelt"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#5B3FE6"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gemeinsam stark</title>
 <style>
 /* Ethik · Gemeinsam stark: das Thema Gewalt für Klasse 5.
@@ -191,41 +191,7 @@ svg{display:block}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,40px);opacity:0;z-index:10100;background:var(--lw-ink);color:var(--lw-bg);padding:10px 18px;border-radius:14px;font-weight:700;max-width:88vw;text-align:center;transition:.25s;pointer-events:none}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style><!--lw-look--><link rel="stylesheet" href="/lernwelt-app.css"><script src="/lernwelt-app.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><style id="lw-look">
-/* Übungs-Bausteine im Lernwelt-Look (wie im Konzept: Antwortkacheln, grüne Rückmeldung, dicke Knöpfe) */
-.go,.next,.check{background:var(--lw-c);color:#fff;border:none;border-radius:16px;min-height:54px;padding:12px 22px;
-  font-family:var(--lw-f-d);font-weight:700;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 5px 0 var(--lw-cd)}
-.go:active,.next:active,.check:active{transform:translateY(3px);box-shadow:0 2px 0 var(--lw-cd)}
-.ghost{background:var(--lw-card);color:var(--lw-ink);border:2px solid var(--lw-line);border-bottom-width:4px;border-radius:14px;min-height:44px;font-weight:700}
-.chip{background:var(--lw-card);color:var(--lw-ink);border:2px solid var(--lw-line);border-radius:99px;min-height:40px;padding:6px 14px;font-weight:700}
-.chip[aria-pressed="true"]{background:var(--lw-c);border-color:var(--lw-c);color:#fff}
-.progress{height:14px;background:var(--lw-line);border-radius:99px}
-.progress i{background:var(--lw-ok);border-radius:99px}
-.card{background:var(--lw-card);border:2px solid var(--lw-line);border-bottom-width:5px;border-radius:22px;box-shadow:none}
-.card-top{background:none;color:var(--lw-c);padding:16px 18px 0;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
-.card-top .tag{font-size:.8rem}
-.card-body{background-image:none}
-.prompt{font-family:var(--lw-f-d);font-weight:700}
-.opts{gap:12px}
-.opt{background:var(--lw-card);color:var(--lw-ink);border:2px solid var(--lw-line);border-bottom-width:5px;border-radius:18px;min-height:60px;
-  font-family:var(--lw-f-d);font-weight:600;font-size:1.12rem}
-.opt:not(:disabled):active{transform:translateY(3px);border-bottom-width:2px}
-.opt.ok{border:3px solid var(--lw-ok);border-bottom-width:6px;background:var(--lw-ok-bg);color:var(--lw-ok-ink)}
-.opt.bad{border-color:var(--lw-bad);background:var(--lw-bad-bg);color:var(--lw-bad-ink)}
-.tile{background:var(--lw-card);border:2px solid var(--lw-line);border-bottom-width:4px;border-radius:12px;font-family:var(--lw-f-d);font-weight:700}
-.slots{border-radius:16px}
-.slots .tile{background:var(--lw-cs);border-color:var(--lw-c)}
-.inp input,.field{border-radius:16px}
-.fb{border-radius:22px;padding:16px 16px 18px;gap:8px}
-.fb.ok{background:var(--lw-ok-bg);border:none;color:var(--lw-ink)}
-.fb.bad{background:var(--lw-bad-bg);border:none;color:var(--lw-ink)}
-.fb strong{font-family:var(--lw-f-d);font-weight:700;font-size:1.3rem;display:flex;align-items:center;gap:10px}
-.fb.ok strong{color:var(--lw-ok-ink)}
-.fb.bad strong{color:var(--lw-bad-ink)}
-.fb.ok strong::before,.fb.bad strong::before{content:"";flex:none;width:36px;height:36px;border-radius:50%;background:var(--lw-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/20px no-repeat}
-.fb.bad strong::before{background:var(--lw-bad) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center/18px no-repeat}
-.card-top .tag{color:var(--lw-c);font-family:var(--lw-f-b);font-weight:700;letter-spacing:.12em}
-.card-top .fachtag{background:var(--lw-cs);color:var(--lw-c);font-family:var(--lw-f-b);font-weight:700}
+</style><!--lw-look--><link rel="stylesheet" href="/lernwelt-app.css"><link rel="stylesheet" href="/lernwelt-kit.css"><script src="/lernwelt-app.js"></script><link rel="stylesheet" href="/fonts/fonts.css"><style id="lw-look">
 /* @kit */
 /* Gemeinsam stark ist von Anfang an im Lernwelt-Look gebaut: nur die Fach-Farbe setzen. */
 :root:root:root{--lw-c:var(--lw-eth); --lw-cd:var(--lw-eth-d); --lw-cs:var(--lw-eth-s)}
@@ -236,21 +202,15 @@ svg{display:block}
 <script>
 "use strict";
 /* ================= Grundlagen ================= */
-const $=s=>document.querySelector(s);
 const app=$("#app");
-const rand=n=>Math.floor(Math.random()*n);
 const pick=a=>a[rand(a.length)];
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const plain=h=>String(h).replace(/<br\s*\/?>/g,". ").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
 let toastT;function toast(t){const el=$("#toast");el.innerHTML=t;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),2600)}
 
 /* ================= Zustand ================= */
 const KEY="ethik-gewalt-v1";
 const DEF={best:{},auto:true,rate:.95,ich:"",vertrag:null};
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")return Object.assign(JSON.parse(JSON.stringify(DEF)),s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
 let S=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function spitzname(){try{const p=JSON.parse(localStorage.getItem("lernwelt-profil"));if(p&&p.spitz)return p.spitz}catch(e){}return ""}
 
 /* ================= Vorlesen (Sprachausgabe des Geräts) =================
@@ -309,12 +269,6 @@ const canAuto=()=>S.auto&&TTS.ok&&TTS.awake;
 function autoSay(text,btn){if(!canAuto())return;if(btn)btn.classList.add("on");speak(text,()=>{if(btn)btn.classList.remove("on")})}
 
 /* kurze Töne für richtig/falsch */
-let AC=null;
-function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==="suspended")AC.resume();return AC}
-function beep(fs,len,type,vol){const a=ac();if(!a)return;let t=a.currentTime+.02;fs.forEach(f=>{const o=a.createOscillator(),g=a.createGain();o.type=type||"triangle";o.frequency.value=f;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.16,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+len+.02);t+=len*.75})}
-const sfxOk=()=>beep([1046.5,1318.5],.14);
-const sfxBad=()=>beep([233,175],.18,"triangle",.1);
 const sfxPling=()=>beep([880],.08,"sine",.06);
 
 /* ================= Symbole ================= */

@@ -1,59 +1,25 @@
 {
   "rewrites": [
-    {
-      "source": "/mikroskop.html",
-      "destination": "/bio-expedition.html"
-    },
-    {
-      "source": "/skelett.html",
-      "destination": "/bio-expedition.html"
-    }
+    { "source": "/mikroskop.html", "destination": "/bio-expedition.html" },
+    { "source": "/skelett.html", "destination": "/bio-expedition.html" }
   ],
   "headers": [
     {
-      "source": "/sync.js",
+      "source": "/(.*)",
       "headers": [
         {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co; media-src 'self' data: blob: https://upload.wikimedia.org https://commons.wikimedia.org; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "same-origin" },
+        { "key": "Permissions-Policy", "value": "microphone=(self), camera=(), geolocation=(), payment=(), usb=()" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]
     },
-    {
-      "source": "/hefte.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/lernwelt-app.css",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/lernwelt-app.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/(.*).html",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    }
+    { "source": "/(vendor|fonts)/(.*)\\.(js|woff2)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/(sync|hefte|lernwelt-[a-z]+)\\.(js|css)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/(.*)\\.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]
 }
