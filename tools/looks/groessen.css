@@ -1,0 +1,5 @@
+/* @kit */
+/* Masse, Zeit und Geld: baut auf lernwelt-heft.css auf, hier nur die Fach-Farbe. */
+:root:root:root{--lw-c:var(--lw-ma); --lw-cd:var(--lw-ma-d); --lw-cs:var(--lw-ma-s)}
+.go{width:auto}
+.go:disabled{opacity:.5}
